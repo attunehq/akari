@@ -9,12 +9,12 @@ akari.exe into a per-user bin directory, adding that directory to the user PATH
 when it is not already there.
 
 Usage:
-  irm https://raw.githubusercontent.com/jssblck/akari/main/scripts/install.ps1 | iex
+  irm https://raw.githubusercontent.com/attunehq/akari/main/scripts/install.ps1 | iex
 
 Environment overrides:
   AKARI_VERSION       version tag to install (default: the latest release), e.g. v0.1.0
   AKARI_INSTALL_DIR   directory to install into (default: %LOCALAPPDATA%\akari\bin)
-  AKARI_REPO          owner/repo to download from (default: jssblck/akari)
+  AKARI_REPO          owner/repo to download from (default: attunehq/akari)
   AKARI_BASE_URL      base URL holding the archive and SHA256SUMS (default: the
                       GitHub release download URL for the resolved tag)
 #>
@@ -22,7 +22,7 @@ Environment overrides:
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
-$repo = if ($env:AKARI_REPO) { $env:AKARI_REPO } else { "jssblck/akari" }
+$repo = if ($env:AKARI_REPO) { $env:AKARI_REPO } else { "attunehq/akari" }
 $bin = "akari"
 
 function Info($msg) { Write-Host "akari install: $msg" }

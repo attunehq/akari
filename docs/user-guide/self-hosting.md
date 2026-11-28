@@ -35,7 +35,7 @@ On a Linux host, the server install script downloads a checksum-verified binary
 and, with `--systemd`, wires it up as a managed service:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/jssblck/akari/main/scripts/install-server.sh | sh -s -- --systemd
+curl -fsSL https://raw.githubusercontent.com/attunehq/akari/main/scripts/install-server.sh | sh -s -- --systemd
 ```
 
 That installs a dedicated `akari` user, a `akari-server` systemd service, and an
@@ -390,7 +390,7 @@ from the release tag you intend to deploy and pass that same tag as
 `AKARI_VERSION`, then restart the service:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/jssblck/akari/v0.1.0/scripts/install-server.sh \
+curl -fsSL https://raw.githubusercontent.com/attunehq/akari/v0.1.0/scripts/install-server.sh \
   | sudo AKARI_VERSION=v0.1.0 AKARI_INSTALL_DIR=/usr/local/bin sh
 sudo systemctl restart akari-server
 akari-server version

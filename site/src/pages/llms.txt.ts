@@ -34,7 +34,7 @@ export const GET: APIRoute = async () => {
   out.push("## Optional");
   out.push("");
   out.push(`- [Full guide as one file](${SITE}/llms-full.txt): every chapter concatenated for a single fetch.`);
-  out.push(`- [Source repository](https://github.com/jssblck/akari): the server, the client, and the engineering design.`);
+  out.push(`- [Source repository](https://github.com/attunehq/akari): the server, the client, and the engineering design.`);
   out.push("");
 
   return new Response(out.join("\n"), {

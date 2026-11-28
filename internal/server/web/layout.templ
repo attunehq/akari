@@ -61,7 +61,7 @@ templ publicLayout(title string, og OGMeta, loggedIn bool) {
 				<span class="spacer"></span>
 				<nav aria-label="Site">
 					<a href={ ProductSiteURL + "/guide" }>Docs</a>
-					<a class="gh-link" href="https://github.com/jssblck/akari" aria-label="akari on GitHub" rel="noopener" target="_blank">@githubGlyph()</a>
+					<a class="gh-link" href="https://github.com/attunehq/akari" aria-label="akari on GitHub" rel="noopener" target="_blank">@githubGlyph()</a>
 					if loggedIn {
 						<a href={ Href(ctx, "/overview") }>Overview</a>
 					} else {

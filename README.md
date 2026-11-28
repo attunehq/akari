@@ -30,19 +30,19 @@ release `SHA256SUMS`, and installs the binary. Set `AKARI_VERSION` (for example
 Client, Linux and macOS:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/jssblck/akari/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/attunehq/akari/main/scripts/install.sh | sh
 ```
 
 Client, Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/jssblck/akari/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/attunehq/akari/main/scripts/install.ps1 | iex
 ```
 
 Server, Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/jssblck/akari/main/scripts/install-server.sh | sh
+curl -fsSL https://raw.githubusercontent.com/attunehq/akari/main/scripts/install-server.sh | sh
 ```
 
 Server OCI image, Linux amd64 and arm64:

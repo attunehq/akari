@@ -29,7 +29,7 @@ import (
 
 // DefaultRepo is the GitHub owner/repo releases are pulled from. AKARI_REPO
 // overrides it, matching the install scripts.
-const DefaultRepo = "jssblck/akari"
+const DefaultRepo = "attunehq/akari"
 
 const (
 	// maxMetadata caps the API and SHA256SUMS reads; both are small.
