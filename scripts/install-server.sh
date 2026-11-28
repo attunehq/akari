@@ -11,19 +11,19 @@
 # an all-in-one local stack (Postgres plus server) use docker-compose instead.
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/jssblck/akari/main/scripts/install-server.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/attunehq/akari/main/scripts/install-server.sh | sh
 #   curl -fsSL .../install-server.sh | sh -s -- --systemd
 #
 # Environment overrides:
 #   AKARI_VERSION       version tag to install (default: the latest release), e.g. v0.1.0
 #   AKARI_INSTALL_DIR   directory to install into (default: /usr/local/bin)
-#   AKARI_REPO          owner/repo to download from (default: jssblck/akari)
+#   AKARI_REPO          owner/repo to download from (default: attunehq/akari)
 #   AKARI_BASE_URL      base URL holding the archive and SHA256SUMS (default: the
 #                       GitHub release download URL for the resolved tag)
 
 set -eu
 
-REPO="${AKARI_REPO:-jssblck/akari}"
+REPO="${AKARI_REPO:-attunehq/akari}"
 BIN="akari-server"
 SYSTEMD=0
 
@@ -141,7 +141,7 @@ if [ ! -e "$env_file" ]; then
 	info "writing $env_file (edit it to set AKARI_DATABASE_URL)"
 	run sh -c "cat > '$env_file'" <<'ENV'
 # akari server configuration.
-# See https://github.com/jssblck/akari#server-configuration for all options.
+# See https://github.com/attunehq/akari#server-configuration for all options.
 
 # Required: Postgres connection string.
 AKARI_DATABASE_URL=postgres://akari:akari@localhost:5432/akari?sslmode=disable

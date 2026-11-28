@@ -49,7 +49,7 @@ export function PublicShell({
           </a>
           <a
             className="gh-link"
-            href="https://github.com/jssblck/akari"
+            href="https://github.com/attunehq/akari"
             aria-label="akari on GitHub"
             title="akari on GitHub"
             target="_blank"

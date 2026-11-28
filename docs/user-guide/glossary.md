@@ -188,5 +188,5 @@ who can delete what, is [Accounts and sharing](./accounts-and-sharing.md).
 ---
 
 Back to the [overview](./index.md) for the map, or the
-[akari repository](https://github.com/jssblck/akari) for the engineering design
+[akari repository](https://github.com/attunehq/akari) for the engineering design
 and code.

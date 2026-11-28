@@ -113,7 +113,7 @@ export function AppShell() {
               </nav>
               <div className="sidebar-foot">
                 <a
-                  href="https://github.com/jssblck/akari"
+                  href="https://github.com/attunehq/akari"
                   target="_blank"
                   rel="noreferrer"
                 >

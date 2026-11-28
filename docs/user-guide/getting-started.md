@@ -23,14 +23,14 @@ against the release `SHA256SUMS`, and puts `akari` on your `PATH`.
 On macOS and Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/jssblck/akari/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/attunehq/akari/main/scripts/install.sh | sh
 akari version
 ```
 
 On Windows, from PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/jssblck/akari/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/attunehq/akari/main/scripts/install.ps1 | iex
 akari version
 ```
 

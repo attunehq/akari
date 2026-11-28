@@ -6,18 +6,18 @@
 # the `akari` binary into a bin directory on your PATH.
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/jssblck/akari/main/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/attunehq/akari/main/scripts/install.sh | sh
 #
 # Environment overrides:
 #   AKARI_VERSION       version tag to install (default: the latest release), e.g. v0.1.0
 #   AKARI_INSTALL_DIR   directory to install into (default: $HOME/.local/bin)
-#   AKARI_REPO          owner/repo to download from (default: jssblck/akari)
+#   AKARI_REPO          owner/repo to download from (default: attunehq/akari)
 #   AKARI_BASE_URL      base URL holding the archive and SHA256SUMS (default: the
 #                       GitHub release download URL for the resolved tag)
 
 set -eu
 
-REPO="${AKARI_REPO:-jssblck/akari}"
+REPO="${AKARI_REPO:-attunehq/akari}"
 BIN="akari"
 
 info() { printf 'akari install: %s\n' "$1" >&2; }
