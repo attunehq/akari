@@ -175,7 +175,7 @@ func (s *Server) Routes() http.Handler {
 	// icon there so that automatic hit does not 404.
 	mux.HandleFunc("GET /favicon.ico", s.handleFaviconICO)
 
-	// The public homepage and user guide live on GitHub Pages. Preserve the old
+	// The public homepage and user guide live on the product site. Preserve the old
 	// instance URLs as permanent redirects so bookmarks and agent links migrate.
 	mux.HandleFunc("GET /guide", s.handleProductSiteRedirect)
 	mux.HandleFunc("GET /guide/{slug}", s.handleProductSiteRedirect)

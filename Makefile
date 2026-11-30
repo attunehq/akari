@@ -3,9 +3,9 @@
 # The React production build is committed because go:embed must see it at compile
 # time and release cross-compiles should need only Go. Development targets rebuild
 # it from frontend/ before generating the remaining templ error pages. The
-# public Astro site deploys separately through GitHub Pages.
+# public homepage and guide site lives in attunehq/www (akari.tunas.dev/).
 
-.PHONY: frontend-deps frontend-api frontend frontend-check frontend-test site-deps site-check site generate build test vet fmt clean
+.PHONY: frontend-deps frontend-api frontend frontend-check frontend-test generate build test vet fmt clean
 
 frontend-deps:
 	cd frontend && bun install --frozen-lockfile
@@ -22,15 +22,6 @@ frontend-check: frontend-deps frontend-api
 
 frontend-test: frontend-deps
 	cd frontend && bun run test
-
-site-deps:
-	cd site && npm ci
-
-site-check: site-deps
-	cd site && npm run check
-
-site: site-check
-	cd site && npm run build
 
 generate:
 	go generate ./...

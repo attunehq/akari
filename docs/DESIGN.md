@@ -284,7 +284,7 @@ rebuild them from the stored raw bytes whenever the parser improves.
 5. Accept content-addressed uploads of tool input/result bodies (and store binary
    attachments) in the large-object store, deduped by hash.
 6. Serve the embedded React application and its JSON/OpenAPI surface. Redirect
-   the root and legacy guide routes to the GitHub Pages product site.
+   the root and legacy guide routes to the product site (akari.tunas.dev).
 7. Authenticate users and tokens; enforce the internal/public boundary.
 
 ### Expensive request admission
@@ -1163,7 +1163,7 @@ snapshot. Public transcript pagination uses the same bounded snapshot reads and
 revocable capability URLs as the authenticated view. Vite's production output
 is committed under `internal/server/frontend/dist` and embedded with `go:embed`,
 so the distributed server remains one self-contained binary. The public homepage
-and user guide are an Astro site deployed through GitHub Pages. The server
+and user guide are an Astro site in attunehq/www, deployed by Vercel. The server
 permanently redirects `/`, `/guide`, `/llms.txt`, and their related static routes
 to that site. The OpenAPI 3.1 contract is available at `/api/openapi.json`, with
 embedded Swagger UI at `/api/docs`.
@@ -1701,8 +1701,7 @@ migrations/         # forward-only SQL, embedded into the server
 docker-compose.yml
 Dockerfile
 frontend/            # React, Recharts, and Vite source
-site/                # Astro homepage and user-guide renderer
-docs/user-guide/     # user-guide Markdown published by the site
+docs/user-guide/     # user-guide Markdown, published by the site in attunehq/www
 ```
 
 ## Tooling

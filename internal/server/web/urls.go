@@ -9,7 +9,7 @@ import (
 	"github.com/jssblck/akari/internal/server/store"
 )
 
-// ProductSiteURL is the GitHub Pages origin for the public homepage and guide.
+// ProductSiteURL is the origin of the public homepage and guide.
 const ProductSiteURL = "https://akari.tunas.dev"
 
 // SelectedUserIDs parses the overview's repeated ?user= ids against the known
