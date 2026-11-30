@@ -7,17 +7,17 @@ pricing table, or the maintainability of the system.
 
 ## Local setup
 
-Install Go (the version in `go.mod`), Bun, Node.js 26, and Git. The application
-UI is React under `frontend/`; its committed production build is embedded in the
-Go binary. The public homepage and guide use Astro under `site/` and deploy to
-GitHub Pages. Use the Makefile to keep these surfaces in step:
+Install Go (the version in `go.mod`), Bun, and Git. The application UI is React
+under `frontend/`; its committed production build is embedded in the Go binary.
+The public homepage and guide (akari.tunas.dev) are an Astro site in
+[attunehq/www](https://github.com/attunehq/www) under `akari.tunas.dev/`,
+deployed by Vercel. Use the Makefile to keep the frontend and Go in step:
 
 ```sh
 make build        # build React, generate templ, then build Go
 make test         # check, test, and build React, then run Go tests under -race
 make vet
 make fmt          # report files that are not gofmt-clean
-make site         # check and build the public site
 ```
 
 Integration tests that touch Postgres skip cleanly unless
@@ -35,8 +35,11 @@ databases; each test provisions and drops its own database. See
   the breakage plainly.
 - React under `frontend/` owns the application routes. Run `make frontend` after
   changing it and commit the rebuilt `internal/server/frontend/dist/` artifact.
-- Astro under `site/` owns the public homepage and user guide. Edit guide content
-  under `docs/user-guide/`, then run `make site`.
+- Guide content lives under `docs/user-guide/`; the site in attunehq/www fetches
+  it from `main` at build time, and the `Publish guide` workflow redeploys the
+  site when it changes. Keep each chapter's `title`, `summary`, and `order`
+  frontmatter. To preview edits, run that site with
+  `GUIDE_DIR=<this repo>/docs/user-guide npm run dev`.
 - The `.templ` files own server-rendered error pages. Regenerate them after edits
   and never commit the generated `*_templ.go` files.
 - Keep a schema change and its migration together: `migrations` holds the

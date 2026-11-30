@@ -4,25 +4,30 @@ Short orientation for coding agents. The full story lives in
 [docs/development.md](docs/development.md) and [DESIGN.md](DESIGN.md); this file
 just front-loads the three things that bite if you skip them.
 
-## Build both browser surfaces
+## Build the embedded frontend
 
 The application UI lives in `frontend/` and builds into
 `internal/server/frontend/dist/`, which Go embeds in the server binary. The
-public homepage and user guide live in `site/` and deploy to GitHub Pages.
-The guide Markdown is single-sourced under `docs/user-guide/`.
+public homepage and user guide (akari.tunas.dev) are an Astro site in
+attunehq/www under `akari.tunas.dev/`, deployed by Vercel. The guide Markdown
+stays single-sourced here under `docs/user-guide/`: that site fetches it from
+`main` at build time, and the `Publish guide` workflow redeploys the site when
+it changes.
 
 ```sh
 make build          # build React, generate templ, then compile Go
 make test           # check React, rebuild it, then run Go tests under -race
 make frontend-check # OpenAPI lint, Biome, and TypeScript
-make site            # build the public homepage and guide
 go generate ./...   # regenerate the templ error pages and frontend API types
 ```
 
 The production frontend artifact is committed so release cross-compilation and
 downstream source builds still require only Go. Run `make frontend` after any
 file under `frontend/` and commit the resulting `dist/` changes.
-Run `make site` after changing `site/` or `docs/user-guide/`.
+To preview guide edits, run the www site against this checkout's guide:
+`GUIDE_DIR=<this repo>/docs/user-guide npm run dev` in `akari.tunas.dev/`.
+Each chapter's `title`, `summary`, and `order` frontmatter is the contract the
+site depends on.
 
 ## Keep the browser API contract synchronized
 

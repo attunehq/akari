@@ -64,7 +64,6 @@ fi
 . "$repo/.cursor/env.sh"
 
 ( cd frontend && bun install --frozen-lockfile )
-( cd site && npm ci )
 
 # Compile the gitignored templ error pages, then warm the Go build cache.
 go generate ./...

@@ -56,7 +56,7 @@ func renderPublicError(w http.ResponseWriter, r *http.Request, status int, msg s
 }
 
 // handleProductSiteRedirect keeps old instance-hosted homepage and guide URLs
-// working after those static surfaces moved to GitHub Pages.
+// working after those static surfaces moved to the product site.
 func (s *Server) handleProductSiteRedirect(w http.ResponseWriter, r *http.Request) {
 	target := web.ProductSiteURL + r.URL.EscapedPath()
 	if r.URL.RawQuery != "" {

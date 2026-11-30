@@ -11,7 +11,7 @@ import (
 )
 
 // handleAppShell serves the same embedded React entry document for every client-side
-// route. The public homepage and guide live on the separate GitHub Pages site.
+// route. The public homepage and guide live on the separate product site.
 func (s *Server) handleAppShell(w http.ResponseWriter, r *http.Request) {
 	index, err := frontend.Index(requestPrefix(r))
 	if err != nil {

@@ -8,8 +8,12 @@ orientation aimed at coding agents, read [AGENTS.md](../AGENTS.md) first.
 The application UI is React under `frontend/`. Vite writes its production build
 to `internal/server/frontend/dist/`, and Go embeds that directory in the server
 binary. The build artifact is committed so release cross-compilation and source
-builds need only Go. The public homepage and user guide are an Astro site under
-`site/`; GitHub Pages builds them from `site/` and `docs/user-guide/`. Templ
+builds need only Go. The public homepage and user guide (akari.tunas.dev) are an
+Astro site in attunehq/www under `akari.tunas.dev/`, deployed by Vercel. It
+fetches `docs/user-guide/` from this repository's `main` at build time, and the
+`Publish guide` workflow redeploys it when the guide changes. To preview guide
+edits, run that site with `GUIDE_DIR=<this repo>/docs/user-guide npm run dev`.
+Templ
 remains only for server-rendered error pages, and its generated `*_templ.go`
 files are gitignored.
 
@@ -31,8 +35,8 @@ compiler's JavaScript API. TypeScript 7 ships no such API and the tool is no
 longer maintained, so a Go generator keeps the frontend free to track new
 TypeScript releases.
 
-Application builds require Bun. Site builds require Node.js 26. The Makefile
-keeps source and generated assets in step:
+Application builds require Bun. The Makefile keeps source and generated assets
+in step:
 
 ```sh
 make build          # build React, generate templ, and build Go
@@ -40,7 +44,6 @@ make test           # check, test, and build React, then run Go tests under -rac
 make frontend       # rebuild the committed embedded React artifact
 make frontend-check # lint OpenAPI, then run Biome and TypeScript
 make frontend-test  # run the frontend unit tests
-make site            # check and build the public homepage and guide
 make vet
 make fmt
 ```
@@ -53,7 +56,6 @@ go generate ./...
 go build ./...
 go vet ./...
 go test ./...       # unit tests
-cd site && npm ci && npm run check && npm run build
 ```
 
 Integration tests provision an isolated database per test: each test creates a
@@ -171,8 +173,8 @@ yourself. It reads `AKARI_DATABASE_URL` and the upload target from `AKARI_URL`
 - `internal/client` is discovery, git remote resolution, the upload protocol,
   and the watch/daemon machinery.
 - `migrations` holds the embedded SQL schema.
-- `site` holds the Astro source for the GitHub Pages homepage and user guide.
-- `docs/user-guide` holds the guide Markdown rendered by the site.
+- `docs/user-guide` holds the guide Markdown rendered by the site in
+  attunehq/www.
 
 See [docs/DESIGN.md](./DESIGN.md) for the full engineering design and rationale,
 [docs/signals.md](./signals.md) for the per-session signals and the parse

@@ -1,0 +1,42 @@
+name: Publish guide
+
+# The public homepage and user guide (akari.tunas.dev) live in attunehq/www,
+# under akari.tunas.dev/, and deploy through Vercel. That site's build fetches
+# docs/user-guide from this repository's main, so the guide stays single-sourced
+# here. Vercel only rebuilds on pushes to www, though, so when the guide changes
+# on main this posts the site's Vercel deploy hook to rebuild it and publish the
+# edit. The hook URL is the repository secret VERCEL_DEPLOY_HOOK_URL.
+#
+# Only a push to main publishes; pull requests and merge groups have nothing to
+# deploy, so this workflow is not a check and never runs for them.
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "docs/user-guide/**"
+      - ".github/workflows/publish-guide.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+# Each hook call rebuilds from the latest main, so a newer push supersedes an
+# older one.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    name: Publish guide
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger the site's Vercel deploy hook
+        env:
+          DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::error::The VERCEL_DEPLOY_HOOK_URL secret is not set, so the guide cannot be published."
+            exit 1
+          fi
+          curl -fsS -X POST "$DEPLOY_HOOK"

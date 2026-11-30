@@ -24,9 +24,9 @@ the maintainer, Jess (GitHub `jssblck`).
 - **Do not run Bastion locally.** CI runs the reviewers; a local run pays twice.
   Read and address Bastion findings that CI reports.
 - **Follow AGENTS.md.** In particular: rebuild and commit `frontend/` output
-  (`make frontend`), run `make site` for `site/` or guide changes, keep OpenAPI in
-  sync, run `eph run go test ./...` so the database tests actually run, and bump
-  `parse.Epoch` with any pricing or parser-output change (docs/signals.md).
+  (`make frontend`), keep OpenAPI in sync, run `eph run go test ./...` so the
+  database tests actually run, and bump `parse.Epoch` with any pricing or
+  parser-output change (docs/signals.md).
 - **Disclose on GitHub.** The agent posts through the maintainer's account, so
   end every issue or PR comment with the line
   `_Posted by Akari's maintenance agent._`
@@ -45,7 +45,7 @@ interrupted run is finished by the next.
    rebuild committed artifacts, so push the `make frontend` output onto a
    frontend dependency PR before expecting it to pass.
 2. **Security.** `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`,
-   `bun audit` in `frontend/`, `npm audit` in `site/`, and open Dependabot
+   `bun audit` in `frontend/`, and open Dependabot
    security alerts. A reachable vulnerability with a fix is the top priority
    of the run.
 3. **Dependencies and toolchains** (see below).
@@ -116,7 +116,7 @@ release. Unreleased work does not help anyone.
 
 A change is **shipped** if it touches what goes into the binaries or the server
 image: `cmd/`, `internal/`, `migrations/`, `go.mod`/`go.sum`, `Dockerfile`, or
-the embedded frontend. Changes to `docs/`, `site/`, `.github/`, `scripts/`, or
+the embedded frontend. Changes to `docs/`, `.github/`, `scripts/`, or
 top-level Markdown alone never warrant a release.
 
 Cut the next **patch** release (`v0.7.12` to `v0.7.13`) at the end of a run
