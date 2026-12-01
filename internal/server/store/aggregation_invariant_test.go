@@ -440,10 +440,9 @@ func TestCacheSavingsReconcileAcrossBasesOnMixedTierDay(t *testing.T) {
 	}
 	msgs := []store.MessageDelta{{Ordinal: 0, Role: "user", Content: "go"}}
 
-	// Yesterday, so the Insights window below covers it. Any date after the 2026-08-21
-	// Sol reprice is in the tiered window.
-	y := time.Now().UTC().AddDate(0, 0, -1)
-	day := time.Date(y.Year(), y.Month(), y.Day(), 9, 0, 0, 0, time.UTC)
+	// A fixed day inside Sol's tiered promotional window (2026-08-21 through
+	// 2026-11-30), so the expected savings below never drift with the clock.
+	day := time.Date(2026, 10, 1, 9, 0, 0, 0, time.UTC)
 	usage := []usageRow{
 		// Sol at the cutoff: 172,000 uncached + 100,000 reads = 272,000, short.
 		// Reads save 0.1M * (4 - 0.40) = 0.36.
@@ -472,7 +471,7 @@ func TestCacheSavingsReconcileAcrossBasesOnMixedTierDay(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: cache stats: %v", when, err)
 		}
-		ins, err := st.Insights(ctx, store.AnalyticsFilter{ProjectID: proj, Since: day.AddDate(0, 0, -7), Bucket: "day"}, store.AllInsightsPanels)
+		ins, err := st.Insights(ctx, store.AnalyticsFilter{ProjectID: proj, Since: day.AddDate(0, 0, -7), Until: day.AddDate(0, 0, 1), Bucket: "day"}, store.AllInsightsPanels)
 		if err != nil {
 			t.Fatalf("%s: insights: %v", when, err)
 		}

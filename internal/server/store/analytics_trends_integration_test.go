@@ -547,14 +547,15 @@ func TestCacheSavingsTrendMixedTier(t *testing.T) {
 	}
 
 	sid := seedSession(t, st, ada, pid, "tiers")
-	day := time.Now().AddDate(0, 0, -1).UTC() // yesterday, inside the window
+	// A fixed day inside Sol's tiered promotional window (2026-08-21 through
+	// 2026-11-30), so the expected savings below never drift with the clock.
+	day := time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
 	// Long request (300k prompt): reads save 0.1M * (8 - 0.80) = 0.72.
 	seedUsageCacheAt(t, st, sid, "gpt-5.6-sol", 200_000, 10_000, 100_000, 0, day, "long")
 	// Short request (150k prompt): reads save 0.05M * (4 - 0.40) = 0.18.
 	seedUsageCacheAt(t, st, sid, "gpt-5.6-sol", 100_000, 5_000, 50_000, 0, day, "short")
 
-	since := time.Now().AddDate(0, 0, -7)
-	ins, err := st.Insights(ctx, store.AnalyticsFilter{Since: since, Bucket: "day"}, store.AllInsightsPanels)
+	ins, err := st.Insights(ctx, store.AnalyticsFilter{Since: day.AddDate(0, 0, -7), Until: day.AddDate(0, 0, 1), Bucket: "day"}, store.AllInsightsPanels)
 	if err != nil {
 		t.Fatalf("insights with trends: %v", err)
 	}
