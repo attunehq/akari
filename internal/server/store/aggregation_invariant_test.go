@@ -441,14 +441,15 @@ func TestCacheSavingsReconcileAcrossBasesOnMixedTierDay(t *testing.T) {
 	msgs := []store.MessageDelta{{Ordinal: 0, Role: "user", Content: "go"}}
 
 	// Yesterday, so the Insights window below covers it. Any date after the 2026-08-21
-	// Sol reprice is in the tiered window.
+	// Sol reprice is in the tiered window. Sol's rates change across dated windows, so
+	// the expected savings are read from the price table at this instant: the point
+	// here is that every base agrees and each tier gets its own rate, not the rates.
 	y := time.Now().UTC().AddDate(0, 0, -1)
 	day := time.Date(y.Year(), y.Month(), y.Day(), 9, 0, 0, 0, time.UTC)
 	usage := []usageRow{
 		// Sol at the cutoff: 172,000 uncached + 100,000 reads = 272,000, short.
-		// Reads save 0.1M * (4 - 0.40) = 0.36.
 		{Model: "gpt-5.6-sol", In: 172_000, Out: 1_000, CR: 100_000, At: day, DedupKey: "sol_short", SourceOffset: 10},
-		// One token over: 272,001, long. Reads save 0.1M * (8 - 0.80) = 0.72.
+		// One token over: 272,001, long.
 		{Model: "gpt-5.6-sol", In: 172_001, Out: 1_000, CR: 100_000, At: day.Add(time.Hour), DedupKey: "sol_long", SourceOffset: 20},
 		// Haiku at the cutoff: 20,000 uncached + 80,000 reads = 100,000, short.
 		// Reads save 0.08M * (0.10 - 0.01) = 0.0072.
@@ -456,7 +457,12 @@ func TestCacheSavingsReconcileAcrossBasesOnMixedTierDay(t *testing.T) {
 		// One token over: 100,001, long. Reads save 0.08M * (0.50 - 0.05) = 0.036.
 		{Model: "claude-haiku-5-5", In: 20_001, Out: 1_000, CR: 80_000, At: day.Add(3 * time.Hour), DedupKey: "haiku_long", SourceOffset: 40},
 	}
-	const want = 0.36 + 0.72 + 0.0072 + 0.036
+	want := pricing.CacheSavings("gpt-5.6-sol", day, false, 100_000, 0) +
+		pricing.CacheSavings("gpt-5.6-sol", day, true, 100_000, 0) +
+		0.0072 + 0.036
+	if solShort, solLong := pricing.CacheSavings("gpt-5.6-sol", day, false, 1, 0), pricing.CacheSavings("gpt-5.6-sol", day, true, 1, 0); solShort <= 0 || solLong <= solShort {
+		t.Fatalf("Sol cache-read savings per token on %s: short %v, long %v; want a positive short rate below the long one", day, solShort, solLong)
+	}
 
 	check := func(t *testing.T, id int64, when string) {
 		t.Helper()

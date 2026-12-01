@@ -472,4 +472,10 @@ package parse
 // openai/-qualified. Sessions on them were priced at zero. Rebuild existing
 // sessions to replace unknown costs and recompute cache savings. Golden fixtures
 // use none of these models and are unchanged.
-const Epoch = 43
+//
+// Epoch 43 -> 44: GPT-5.6 Sol's promotional price ended. From December 1, 2026,
+// gpt-5.6-sol, the gpt-5.6 alias, and their openai/ routes price at the $5/$30
+// launch rate again, with the 272K long-context tier. Rebuild existing sessions
+// so usage since the boundary stops pricing at the promotional rate. Golden
+// fixtures predate the boundary and are unchanged.
+const Epoch = 44

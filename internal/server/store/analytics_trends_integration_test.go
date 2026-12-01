@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jssblck/akari/internal/pricing"
 	"github.com/jssblck/akari/internal/server/store"
 	"github.com/jssblck/akari/internal/server/storetest"
 )
@@ -548,9 +549,13 @@ func TestCacheSavingsTrendMixedTier(t *testing.T) {
 
 	sid := seedSession(t, st, ada, pid, "tiers")
 	day := time.Now().AddDate(0, 0, -1).UTC() // yesterday, inside the window
-	// Long request (300k prompt): reads save 0.1M * (8 - 0.80) = 0.72.
+	// Sol's rates change across dated windows, so the expected savings come from the
+	// price table at the seeded instant. What this pins is the tier split.
+	long := pricing.CacheSavings("gpt-5.6-sol", day, true, 100_000, 0)
+	short := pricing.CacheSavings("gpt-5.6-sol", day, false, 50_000, 0)
+	// Long request (300k prompt): 0.1M reads at the long rate.
 	seedUsageCacheAt(t, st, sid, "gpt-5.6-sol", 200_000, 10_000, 100_000, 0, day, "long")
-	// Short request (150k prompt): reads save 0.05M * (4 - 0.40) = 0.18.
+	// Short request (150k prompt): 0.05M reads at the short rate.
 	seedUsageCacheAt(t, st, sid, "gpt-5.6-sol", 100_000, 5_000, 50_000, 0, day, "short")
 
 	since := time.Now().AddDate(0, 0, -7)
@@ -558,9 +563,13 @@ func TestCacheSavingsTrendMixedTier(t *testing.T) {
 	if err != nil {
 		t.Fatalf("insights with trends: %v", err)
 	}
-	const want = 0.72 + 0.18
-	if got := ins.Trends.Economics.TotalCacheSavings; math.Abs(got-want) > 1e-9 {
-		t.Errorf("trend cache savings = %v, want %v (0.72 long + 0.18 short); 1.08 means all-long, 0.54 means all-short", got, want)
+	allLong := pricing.CacheSavings("gpt-5.6-sol", day, true, 150_000, 0)
+	allShort := pricing.CacheSavings("gpt-5.6-sol", day, false, 150_000, 0)
+	if want := long + short; math.Abs(want-allLong) < 1e-9 || math.Abs(want-allShort) < 1e-9 {
+		t.Fatalf("Sol's tiers price the same on %s, so this test cannot tell them apart", day)
+	}
+	if got, want := ins.Trends.Economics.TotalCacheSavings, long+short; math.Abs(got-want) > 1e-9 {
+		t.Errorf("trend cache savings = %v, want %v (%v long + %v short); %v means all-long, %v means all-short", got, want, long, short, allLong, allShort)
 	}
 }
 
