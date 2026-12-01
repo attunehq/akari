@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
+	"os"
+	"path/filepath"
 	"syscall"
 	"testing"
 	"time"
@@ -15,16 +18,26 @@ import (
 )
 
 func TestPressureFailureClassification(t *testing.T) {
+	_, missingTranscript := os.Lstat(filepath.Join(t.TempDir(), "missing.jsonl"))
+	if !errors.Is(missingTranscript, fs.ErrNotExist) {
+		t.Fatalf("lstat of missing transcript returned %v, want file not found", missingTranscript)
+	}
+
 	tests := []struct {
 		name string
 		err  error
 		want bool
 	}{
 		{name: "dns", err: &net.DNSError{Err: "no such host", Name: "akari.example"}, want: true},
+		{name: "missing unix socket", err: &net.OpError{Op: "dial", Net: "unix", Err: syscall.ENOENT}, want: true},
 		{name: "process capacity", err: fmt.Errorf("start git: %w", syscall.EAGAIN), want: true},
+		{name: "descriptor capacity", err: fmt.Errorf("open: %w", syscall.EMFILE), want: true},
 		{name: "server status", err: fmt.Errorf("announce: %w", upload.ErrRetryableStatus), want: true},
 		{name: "canceled", err: context.Canceled, want: false},
 		{name: "file", err: errors.New("read session header"), want: false},
+		{name: "missing transcript", err: fmt.Errorf("read session header: %w", missingTranscript), want: false},
+		{name: "unreadable transcript", err: fmt.Errorf("read session header: %w", &fs.PathError{Op: "open", Path: "session.jsonl", Err: syscall.EACCES}), want: false},
+		{name: "process memory", err: fmt.Errorf("start git: %w", syscall.ENOMEM), want: true},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
