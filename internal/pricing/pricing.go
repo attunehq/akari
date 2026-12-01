@@ -81,6 +81,12 @@ var (
 	// aggregate cache-savings paths price against (see store/analytics_cache.go).
 	gpt56LunaTerraReprice = time.Date(2026, 7, 30, 0, 0, 0, 0, time.UTC)
 	gpt56SolReprice       = time.Date(2026, 8, 21, 0, 0, 0, 0, time.UTC)
+	// Sol's reduced price was a promotion. OpenAI's pricing page listed it through
+	// November 30, and from December 1 lists the launch price again, now with the
+	// 272K long-context tier (2x input, 1.5x output). The page names no effective
+	// date, so the boundary is the first day it stopped listing the promotion.
+	// Source: https://developers.openai.com/api/docs/pricing, verified 2026-12-01.
+	gpt56SolPromoEnd = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 )
 
 // glm53FlashSticker is the first whole UTC day after Z.AI's 50% launch promotion.
@@ -234,10 +240,12 @@ var table = map[string][]DatedRate{
 	"gpt-5.6": {
 		{Rate: Rate{Input: 5, Output: 30, CacheWrite: 6.25, CacheRead: 0.50}},
 		{From: gpt56SolReprice, Rate: Rate{Input: 4, Output: 20, CacheWrite: 5, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 8, Output: 30, CacheWrite: 10, CacheRead: 0.80})},
+		{From: gpt56SolPromoEnd, Rate: Rate{Input: 5, Output: 30, CacheWrite: 6.25, CacheRead: 0.50}, Long: over(openaiLong, Rate{Input: 10, Output: 45, CacheWrite: 12.50, CacheRead: 1})},
 	},
 	"gpt-5.6-sol": {
 		{Rate: Rate{Input: 5, Output: 30, CacheWrite: 6.25, CacheRead: 0.50}},
 		{From: gpt56SolReprice, Rate: Rate{Input: 4, Output: 20, CacheWrite: 5, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 8, Output: 30, CacheWrite: 10, CacheRead: 0.80})},
+		{From: gpt56SolPromoEnd, Rate: Rate{Input: 5, Output: 30, CacheWrite: 6.25, CacheRead: 0.50}, Long: over(openaiLong, Rate{Input: 10, Output: 45, CacheWrite: 12.50, CacheRead: 1})},
 	},
 	"gpt-5.6-terra": {
 		{Rate: Rate{Input: 2.50, Output: 15, CacheWrite: 3.125, CacheRead: 0.25}},
@@ -318,10 +326,12 @@ var table = map[string][]DatedRate{
 	"openai/gpt-5.6": {
 		{Rate: Rate{Input: 5, Output: 30, Reasoning: 30, CacheWrite: 6.25, CacheRead: 0.50}},
 		{From: gpt56SolReprice, Rate: Rate{Input: 4, Output: 20, Reasoning: 20, CacheWrite: 5, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 8, Output: 30, Reasoning: 30, CacheWrite: 10, CacheRead: 0.80})},
+		{From: gpt56SolPromoEnd, Rate: Rate{Input: 5, Output: 30, Reasoning: 30, CacheWrite: 6.25, CacheRead: 0.50}, Long: over(openaiLong, Rate{Input: 10, Output: 45, Reasoning: 45, CacheWrite: 12.50, CacheRead: 1})},
 	},
 	"openai/gpt-5.6-sol": {
 		{Rate: Rate{Input: 5, Output: 30, Reasoning: 30, CacheWrite: 6.25, CacheRead: 0.50}},
 		{From: gpt56SolReprice, Rate: Rate{Input: 4, Output: 20, Reasoning: 20, CacheWrite: 5, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 8, Output: 30, Reasoning: 30, CacheWrite: 10, CacheRead: 0.80})},
+		{From: gpt56SolPromoEnd, Rate: Rate{Input: 5, Output: 30, Reasoning: 30, CacheWrite: 6.25, CacheRead: 0.50}, Long: over(openaiLong, Rate{Input: 10, Output: 45, Reasoning: 45, CacheWrite: 12.50, CacheRead: 1})},
 	},
 	"openai/gpt-5.6-terra": {
 		{Rate: Rate{Input: 2.50, Output: 15, Reasoning: 15, CacheWrite: 3.125, CacheRead: 0.25}},
