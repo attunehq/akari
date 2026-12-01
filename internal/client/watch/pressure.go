@@ -3,6 +3,7 @@ package watch
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"net"
 	"syscall"
 	"time"
@@ -18,7 +19,13 @@ func pressureFailure(err error) bool {
 		return true
 	}
 	var networkError net.Error
-	return errors.As(err, &networkError)
+	if !errors.As(err, &networkError) {
+		return false
+	}
+	// A missing transcript's PathError unwraps to an errno that implements
+	// net.Error. A transport error can wrap the same errno in a net.OpError.
+	errno, isErrno := networkError.(syscall.Errno)
+	return !isErrno || !errors.Is(errno, fs.ErrNotExist)
 }
 
 func waitForPressureBackoff(ctx context.Context, delay time.Duration) bool {
