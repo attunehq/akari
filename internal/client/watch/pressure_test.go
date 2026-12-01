@@ -36,6 +36,8 @@ func TestPressureFailureClassification(t *testing.T) {
 		{name: "canceled", err: context.Canceled, want: false},
 		{name: "file", err: errors.New("read session header"), want: false},
 		{name: "missing transcript", err: fmt.Errorf("read session header: %w", missingTranscript), want: false},
+		{name: "unreadable transcript", err: fmt.Errorf("read session header: %w", &fs.PathError{Op: "open", Path: "session.jsonl", Err: syscall.EACCES}), want: false},
+		{name: "process memory", err: fmt.Errorf("start git: %w", syscall.ENOMEM), want: true},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
