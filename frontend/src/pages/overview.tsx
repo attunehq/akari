@@ -17,7 +17,12 @@ import {
   formatTokens,
 } from "../format";
 import "../overview.css";
-import { formatSavings } from "../pricing-format";
+import {
+  APPROXIMATE_COST_NOTE,
+  costIsApproximate,
+  formatModelCost,
+  formatSavings,
+} from "../pricing-format";
 import type { Analytics, Breakdown, OverviewResponse, User } from "../types";
 
 export function AnalyticsPanel({
@@ -204,8 +209,17 @@ function BreakdownTable({ title, rows }: { title: string; rows: Breakdown[] }) {
                   <span className="breakdown-label">
                     {row.Label || "unknown"}
                   </span>
-                  <span className={showCost ? "data" : "data muted"}>
-                    {showCost ? formatCost(row.CostUSD) : "not priced"}
+                  <span
+                    className={showCost ? "data" : "data muted"}
+                    title={
+                      showCost && costIsApproximate(row.Label)
+                        ? APPROXIMATE_COST_NOTE
+                        : undefined
+                    }
+                  >
+                    {showCost
+                      ? formatModelCost(row.Label, row.CostUSD)
+                      : "not priced"}
                   </span>
                 </div>
                 <div className="breakdown-sub">

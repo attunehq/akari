@@ -27,6 +27,9 @@ and every figure on the panel follows it:
 - **By-model and by-agent breakdowns** of where the usage went, plus a by-user
   breakdown once more than one account has usage in the window. A zero-dollar row
   shows `$0` when its cost is known and `not priced` when no rate was available.
+  An OpenRouter model's cost reads `≈`: Akari prices it at OpenRouter's listed
+  rate, but OpenRouter bills whichever upstream host served each request, and
+  the transcripts do not record which one.
 
 You can also scope the overview to specific accounts.
 

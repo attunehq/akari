@@ -1,4 +1,9 @@
 import { formatCost, formatCount, formatTokens } from "../../format";
+import {
+  APPROXIMATE_COST_NOTE,
+  costIsApproximate,
+  formatModelCost,
+} from "../../pricing-format";
 import type { ModelCost, Trends } from "../../types";
 import { Stat, StatStrip } from "../stat-strip";
 import { fmtInt, fmtK, modelStyle } from "./format";
@@ -142,8 +147,11 @@ function ModelCostChart({ models }: { models: ModelCost[] }) {
                   <>
                     <TooltipTitle>{m.Model}</TooltipTitle>
                     <TooltipRow>
-                      cost <b>{formatCost(m.CostUSD)}</b>
+                      cost <b>{formatModelCost(m.Model, m.CostUSD)}</b>
                     </TooltipRow>
+                    {costIsApproximate(m.Model) && (
+                      <TooltipRow>{APPROXIMATE_COST_NOTE}</TooltipRow>
+                    )}
                     <TooltipRow>
                       tokens <b>{formatTokens(m.Tokens)}</b>
                     </TooltipRow>

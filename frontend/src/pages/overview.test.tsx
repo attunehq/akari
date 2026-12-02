@@ -125,6 +125,23 @@ describe("AnalyticsPanel", () => {
     expect(row?.textContent).not.toContain("not priced");
   });
 
+  it("marks an OpenRouter model's cost as approximate", () => {
+    render(
+      <AnalyticsPanel
+        analytics={analytics({
+          Models: [breakdown("openrouter/z-ai/glm-5.3", { CostUSD: 2 })],
+        })}
+      />,
+    );
+
+    const row = screen
+      .getByText("openrouter/z-ai/glm-5.3")
+      .closest(".breakdown-row");
+    const cost = screen.getByText("≈ $2.00");
+    expect(row).toContainElement(cost);
+    expect(cost.getAttribute("title")).toMatch(/OpenRouter's listed price/);
+  });
+
   it("keeps the share fill in its own track instead of behind the row text", () => {
     const { container } = render(<AnalyticsPanel analytics={analytics()} />);
 
