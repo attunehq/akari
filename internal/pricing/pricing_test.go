@@ -358,6 +358,9 @@ func TestProviderSpecificRates(t *testing.T) {
 		{"openrouter/deepseek/deepseek-v4-flash", 0.0868, 0.1736, 0.01736},
 		{"openai/gpt-5.6-sol", 5, 30, 0.50},
 		{"opencode/gpt-5.6-sol", 2, 10, 0.20},
+		{"opencode/deepseek-v4-pro", 1.74, 3.48, 0.145},
+		{"opencode/claude-opus-5-5", 4, 20, 0.20},
+		{"opencode/kimi-k3.1-pro", 2, 10, 0.20},
 	}
 	for _, c := range cases {
 		r, ok := RateAt(c.model, anytime)
@@ -476,7 +479,7 @@ func TestDirectProviderFallback(t *testing.T) {
 	}
 	// Unlisted models stay unknown on the direct route too, and routers that resell
 	// OpenAI models never inherit its list price.
-	for _, model := range []string{"openai/gpt-5.7", "openai/gpt-6.1-luna", "opencode/gpt-5.5", "openrouter/openai/gpt-5.5"} {
+	for _, model := range []string{"openai/gpt-5.7", "openai/gpt-6.1-luna", "opencode/gpt-5.7", "openrouter/openai/gpt-5.5"} {
 		if r, ok := RateAt(model, anytime); ok {
 			t.Errorf("%q priced as %+v; expected unknown", model, r)
 		}
@@ -554,7 +557,9 @@ func TestUnlistedModelsAreUnknown(t *testing.T) {
 		"gpt-6.2", "gpt-6.2-luna", "gpt-6.2-terra", // 6.2 shipped only Astra and Sol
 		"gpt-6.2-astra-law", "gpt-6-rosalind", "gpt-6.1-sol-healthcare", // domain models stay unpriced
 		"gpt-6.2-cyber", "gpt-5.6-cyber-preview", // cyber IDs OpenAI has not published
-		"opencode/gpt-6-astra", "openrouter/openai/gpt-6-astra",
+		"opencode/gpt-6.1-astra", "openrouter/openai/gpt-6-astra",
+		"opencode/big-pickle", "opencode/glm-5.3-flash-free", // Zen's free models stay unpriced
+		"opencode/claude-opus-4-1", "opencode/gemini-3-pro", // retired from Zen's list
 		"gpt-5.4-turbo", "gpt-5.5-ultra", // same-version variants we never priced
 		"gpt-5.6-mini", "gpt-5.6-nano", // GPT-5.6's real tiers are sol/terra/luna, not mini/nano
 		"gpt-5.1-mini", "gpt-5.2-codex-mini", "gpt-5.2-codex-max", // tiers 5.1 and 5.2 never shipped
@@ -777,7 +782,11 @@ func TestIsLongContext(t *testing.T) {
 		{"gpt qualified route shares the tier", "openai/gpt-5.6-sol", gpt, 272_001, 0, 0, true},
 		{"gpt launch window has no tier", "gpt-5.6-sol", time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), 300_000, 0, 0, false},
 		{"gpt tier survives the promotion end", "gpt-5.6-sol", gpt56SolPromoEnd, 272_001, 0, 0, true},
-		{"gpt opencode route publishes no tier", "opencode/gpt-5.6-sol", gpt, 300_000, 0, 0, false},
+		{"gpt openrouter route publishes no tier", "openrouter/openai/gpt-5.6-sol", gpt, 300_000, 0, 0, false},
+		{"zen sol before its tier", "opencode/gpt-5.6-sol", gpt, 300_000, 0, 0, false},
+		{"zen sol tier", "opencode/gpt-5.6-sol", zenVerified, 272_001, 0, 0, true},
+		{"zen grok tier", "opencode/grok-4.6", gpt, 200_001, 0, 0, true},
+		{"zen haiku tier", "opencode/claude-haiku-5-5", gpt, 100_001, 0, 0, true},
 		{"gpt-6 at the line", "gpt-6.2-sol", gpt, 272_000, 0, 0, false},
 		{"gpt-6 one over", "gpt-6.2-sol", gpt, 272_001, 0, 0, true},
 		{"gpt-6 tier from launch", "gpt-6-astra", time.Date(2026, 9, 4, 0, 0, 0, 0, time.UTC), 272_001, 0, 0, true},
@@ -1042,5 +1051,32 @@ func TestCacheSavingsLongContext(t *testing.T) {
 	long := CacheSavings("gpt-5.6-sol", launch, true, 1_000_000, 0, 0)
 	if short != long {
 		t.Errorf("launch savings differ by tier: short %v long %v, want equal (no launch tier)", short, long)
+	}
+}
+
+func TestOpenCodeZenWindows(t *testing.T) {
+	cases := []struct {
+		name                  string
+		model                 string
+		at                    time.Time
+		input, output, cached float64
+	}{
+		{"sol keeps its old rate before the check", "opencode/gpt-5.6-sol", anytime, 2, 10, 0.20},
+		{"sol at Zen's current rate", "opencode/gpt-5.6-sol", zenVerified, 4, 20, 0.40},
+		{"terra keeps its old rate before the check", "opencode/gpt-5.6-terra", anytime, 2.50, 15, 0.25},
+		{"terra at Zen's current rate", "opencode/gpt-5.6-terra", zenVerified, 2, 12, 0.20},
+		{"3.7 flash list price before the check", "opencode/gemini-3.7-flash", anytime, 1.50, 7.50, 0.15},
+		{"3.7 flash promotion", "opencode/gemini-3.7-flash", zenVerified, 0.75, 3.75, 0.075},
+		{"3.7 flash after the promotion", "opencode/gemini-3.7-flash", zenGeminiFlashPromoEnd, 1.50, 7.50, 0.15},
+		{"3.8 flash promotion", "opencode/gemini-3.8-flash", anytime, 0.75, 3.75, 0.075},
+		{"3.8 flash after the promotion", "opencode/gemini-3.8-flash", zenGeminiFlashPromoEnd, 1.50, 7.50, 0.15},
+		{"gemini 4 carbon promotion", "opencode/gemini-4-carbon", anytime, 2, 10, 0.10},
+		{"gemini 4 carbon after the promotion", "opencode/gemini-4-carbon", zenGemini4PromoEnd, 4, 20, 0.20},
+	}
+	for _, c := range cases {
+		r, ok := RateAt(c.model, c.at)
+		if !ok || r.Input != c.input || r.Output != c.output || r.Reasoning != c.output || r.CacheRead != c.cached {
+			t.Errorf("%s: %s rate = %+v (ok=%v), want %v/%v cached %v", c.name, c.model, r, ok, c.input, c.output, c.cached)
+		}
 	}
 }
