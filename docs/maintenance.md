@@ -21,8 +21,6 @@ the maintainer, Jess (GitHub `jssblck`).
   git worktree branched from `origin/main`, and remove the worktree when done.
 - **One concern per pull request**, labeled `maintenance` and squash-merged
   through the merge queue. The required checks are `Test` and `Release gate`.
-- **Do not run Bastion locally.** CI runs the reviewers; a local run pays twice.
-  Read and address Bastion findings that CI reports.
 - **Follow AGENTS.md.** In particular: rebuild and commit `frontend/` output
   (`make frontend`), keep OpenAPI in sync, run `eph run go test ./...` so the
   database tests actually run, and bump `parse.Epoch` with any pricing or
@@ -40,10 +38,10 @@ upstream sources, so a run never depends on memory of the previous one, and an
 interrupted run is finished by the next.
 
 1. **Unblock in-flight work.** Open PRs labeled `maintenance`, plus every open
-   Dependabot PR: rebase, fix failing checks, address review and Bastion
-   findings, and merge the ones that pass this policy. Dependabot does not
-   rebuild committed artifacts, so push the `make frontend` output onto a
-   frontend dependency PR before expecting it to pass.
+   Dependabot PR: rebase, fix failing checks, address review, and merge the
+   ones that pass this policy. Dependabot does not rebuild committed artifacts,
+   so push the `make frontend` output onto a frontend dependency PR before
+   expecting it to pass.
 2. **Security.** `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`,
    `bun audit` in `frontend/`, and open Dependabot
    security alerts. A reachable vulnerability with a fix is the top priority

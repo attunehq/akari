@@ -29,12 +29,6 @@ internal/server/web/*_templ.go
 # (such as .claude/skills/) is committed; this per-machine scratch state is not.
 /.claude/worktrees/
 
-# Bastion review runs are local state. Keep only the shared Pi model catalog.
-/.bastion/runs/
-/.bastion/*.jsonl
-/.bastion/pi-agent/*
-!/.bastion/pi-agent/models.json
-
 # Agent throwaway files: screenshots, logs, one-off mocks. See AGENTS.md,
 # "Proof artifacts".
 /scratch/
