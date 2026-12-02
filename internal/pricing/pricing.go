@@ -517,7 +517,7 @@ var table = map[string][]DatedRate{
 // from here to table is the explicit release decision and requires a parse epoch bump.
 var undisclosedRates = map[string][]DatedRate{
 	// Invitation-only predecessor to the released Mythos 5 model.
-	"claude-mythos-preview": flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheRead: 1.00}),
+	"claude-mythos-preview": flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheWrite1h: 20, CacheRead: 1.00}),
 }
 
 // publicUnpricedModels is the exact allowlist for released models that have no

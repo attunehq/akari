@@ -634,6 +634,7 @@ func TestCost(t *testing.T) {
 
 // TestAnthropicOneHourCacheWrite pins Anthropic's published 1-hour cache-write
 // rate, 2x base input on every model and tier, against the 5-minute write's 1.25x.
+// It covers the undisclosed list too: those rates price real sessions all the same.
 func TestAnthropicOneHourCacheWrite(t *testing.T) {
 	check := func(model string, r Rate) {
 		t.Helper()
@@ -645,17 +646,19 @@ func TestAnthropicOneHourCacheWrite(t *testing.T) {
 		}
 	}
 	n := 0
-	for model, windows := range table {
-		if !strings.HasPrefix(model, "claude-") {
-			continue
-		}
-		for _, w := range windows {
-			check(model, w.Rate)
-			if w.Long != nil {
-				check(model+" (long)", w.Long.Rate)
+	for _, rates := range []map[string][]DatedRate{table, undisclosedRates} {
+		for model, windows := range rates {
+			if !strings.HasPrefix(model, "claude-") {
+				continue
 			}
+			for _, w := range windows {
+				check(model, w.Rate)
+				if w.Long != nil {
+					check(model+" (long)", w.Long.Rate)
+				}
+			}
+			n++
 		}
-		n++
 	}
 	if n == 0 {
 		t.Fatal("no Claude models in the table")
