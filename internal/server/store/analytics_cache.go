@@ -82,8 +82,9 @@ func foldCacheRows(rows pgx.Rows) (CacheStats, error) {
 			day                                  *time.Time
 			longContext                          bool
 			input, output, cacheRead, cacheWrite int64
+			cacheWrite1h                         int64
 		)
-		if err := rows.Scan(&model, &day, &longContext, &input, &output, &cacheRead, &cacheWrite); err != nil {
+		if err := rows.Scan(&model, &day, &longContext, &input, &output, &cacheRead, &cacheWrite, &cacheWrite1h); err != nil {
 			return CacheStats{}, fmt.Errorf("scan cache model row: %w", err)
 		}
 		c.Input += input
@@ -94,7 +95,7 @@ func foldCacheRows(rows pgx.Rows) (CacheStats, error) {
 		if day != nil {
 			at = *day
 		}
-		c.SavingsUSD += pricing.CacheSavings(model, at, longContext, cacheRead, cacheWrite)
+		c.SavingsUSD += pricing.CacheSavings(model, at, longContext, cacheRead, cacheWrite, cacheWrite1h)
 	}
 	if err := rows.Err(); err != nil {
 		return CacheStats{}, fmt.Errorf("iterate cache model rows: %w", err)
@@ -136,7 +137,8 @@ func (s *Store) cacheStats(ctx context.Context, q querier, f AnalyticsFilter) (C
 		        coalesce(sum(ue.input_tokens), 0),
 		        coalesce(sum(ue.output_tokens), 0),
 		        coalesce(sum(ue.cache_read_tokens), 0),
-		        coalesce(sum(ue.cache_write_tokens), 0)
+		        coalesce(sum(ue.cache_write_tokens), 0),
+		        coalesce(sum(ue.cache_write_1h_tokens), 0)
 		   FROM usage_ledger ue
 		  WHERE ue.occurred_at IS NOT NULL`+filter+`
 		  GROUP BY ue.model, date_trunc('day', ue.occurred_at AT TIME ZONE 'UTC'), ue.long_context`, args...)
@@ -181,7 +183,8 @@ func (s *Store) sessionCacheStatsFrom(ctx context.Context, q querier, sessionID 
 		        coalesce(sum(input_tokens), 0),
 		        coalesce(sum(output_tokens), 0),
 		        coalesce(sum(cache_read_tokens), 0),
-		        coalesce(sum(cache_write_tokens), 0)
+		        coalesce(sum(cache_write_tokens), 0),
+		        coalesce(sum(cache_write_1h_tokens), 0)
 		   FROM usage_events
 		  WHERE session_id = $1
 		  GROUP BY model, date_trunc('day', occurred_at AT TIME ZONE 'UTC'), long_context`, sessionID)

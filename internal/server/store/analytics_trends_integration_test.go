@@ -551,8 +551,8 @@ func TestCacheSavingsTrendMixedTier(t *testing.T) {
 	day := time.Now().AddDate(0, 0, -1).UTC() // yesterday, inside the window
 	// Sol's rates change across dated windows, so the expected savings come from the
 	// price table at the seeded instant. What this pins is the tier split.
-	long := pricing.CacheSavings("gpt-5.6-sol", day, true, 100_000, 0)
-	short := pricing.CacheSavings("gpt-5.6-sol", day, false, 50_000, 0)
+	long := pricing.CacheSavings("gpt-5.6-sol", day, true, 100_000, 0, 0)
+	short := pricing.CacheSavings("gpt-5.6-sol", day, false, 50_000, 0, 0)
 	// Long request (300k prompt): 0.1M reads at the long rate.
 	seedUsageCacheAt(t, st, sid, "gpt-5.6-sol", 200_000, 10_000, 100_000, 0, day, "long")
 	// Short request (150k prompt): 0.05M reads at the short rate.
@@ -563,8 +563,8 @@ func TestCacheSavingsTrendMixedTier(t *testing.T) {
 	if err != nil {
 		t.Fatalf("insights with trends: %v", err)
 	}
-	allLong := pricing.CacheSavings("gpt-5.6-sol", day, true, 150_000, 0)
-	allShort := pricing.CacheSavings("gpt-5.6-sol", day, false, 150_000, 0)
+	allLong := pricing.CacheSavings("gpt-5.6-sol", day, true, 150_000, 0, 0)
+	allShort := pricing.CacheSavings("gpt-5.6-sol", day, false, 150_000, 0, 0)
 	if want := long + short; math.Abs(want-allLong) < 1e-9 || math.Abs(want-allShort) < 1e-9 {
 		t.Fatalf("Sol's tiers price the same on %s, so this test cannot tell them apart", day)
 	}

@@ -186,11 +186,15 @@ type ToolCall struct {
 // (Grok costUsdTicks). Nil means the projection should estimate from the rate
 // table. A pointer to zero is a real reported $0, not missing.
 type Usage struct {
-	MessageOrdinal  *int
-	Model           string
-	Input           int
-	Output          int
-	CacheWrite      int
+	MessageOrdinal *int
+	Model          string
+	Input          int
+	Output         int
+	CacheWrite     int
+	// CacheWrite1h is the share of CacheWrite that bought Anthropic's 1-hour
+	// cache, which prices above the 5-minute write. Only Claude Code records the
+	// split; every other agent leaves it zero, pricing all writes at the default.
+	CacheWrite1h    int
 	CacheRead       int
 	Reasoning       int
 	ReportedCostUSD *float64

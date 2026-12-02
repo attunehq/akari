@@ -206,6 +206,7 @@
       "Input": 4000,
       "Output": 150,
       "CacheWrite": 1000,
+      "CacheWrite1h": 0,
       "CacheRead": 4000,
       "Reasoning": 80,
       "CostUSD": 0.007,

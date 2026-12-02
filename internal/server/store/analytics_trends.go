@@ -881,7 +881,8 @@ func (s *Store) cacheSavingsTrend(ctx context.Context, q querier, f AnalyticsFil
 		        sud.model,
 		        sud.long_context,
 		        coalesce(sum(sud.cache_read_tokens), 0),
-		        coalesce(sum(sud.cache_write_tokens), 0)
+		        coalesce(sum(sud.cache_write_tokens), 0),
+		        coalesce(sum(sud.cache_write_1h_tokens), 0)
 		   FROM usage_daily sud
 		  WHERE sud.day IS NOT NULL`+filter+`
 		  GROUP BY 1, 2, 3`, args...)
@@ -893,15 +894,15 @@ func (s *Store) cacheSavingsTrend(ctx context.Context, q querier, f AnalyticsFil
 		var day time.Time
 		var model string
 		var longContext bool
-		var cacheRead, cacheWrite int64
-		if err := rows.Scan(&day, &model, &longContext, &cacheRead, &cacheWrite); err != nil {
+		var cacheRead, cacheWrite, cacheWrite1h int64
+		if err := rows.Scan(&day, &model, &longContext, &cacheRead, &cacheWrite, &cacheWrite1h); err != nil {
 			return fmt.Errorf("scan cache savings trend: %w", err)
 		}
 		i := g.index(day)
 		if i < 0 {
 			continue
 		}
-		out.CacheSavings[i] += pricing.CacheSavings(model, day, longContext, cacheRead, cacheWrite)
+		out.CacheSavings[i] += pricing.CacheSavings(model, day, longContext, cacheRead, cacheWrite, cacheWrite1h)
 	}
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("iterate cache savings trend: %w", err)

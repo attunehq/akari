@@ -80,6 +80,9 @@ GLM. Add newly released models that Akari's supported clients can emit, add
 date-effective windows for reprices and promotions, and cite the source URL in
 a comment. Follow the existing table conventions (exact-match IDs, UTC-midnight
 boundaries), add a test row, and bump `parse.Epoch` in the same commit.
+Compare every column the provider publishes, not only input and output: a
+Claude model carries both cache-write rates (5-minute and 1-hour) and its cache
+read, and the read multiplier has differed between models.
 
 Only an official provider page counts as a source. A blog post, leak, or
 third-party aggregator alone is not enough; if that is all there is, wait.

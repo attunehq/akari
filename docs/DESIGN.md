@@ -983,6 +983,7 @@ CREATE TABLE usage_events (
   input_tokens          INT NOT NULL DEFAULT 0,
   output_tokens         INT NOT NULL DEFAULT 0,
   cache_write_tokens    INT NOT NULL DEFAULT 0,
+  cache_write_1h_tokens INT NOT NULL DEFAULT 0, -- share of the writes that bought Anthropic's 1-hour cache
   cache_read_tokens     INT NOT NULL DEFAULT 0,
   reasoning_tokens      INT NOT NULL DEFAULT 0,
   cost_usd              DOUBLE PRECISION,
@@ -1021,6 +1022,7 @@ CREATE TABLE session_usage_daily (      -- usage per (UTC day, model, price tier
   day DATE, model TEXT NOT NULL, long_context BOOLEAN NOT NULL DEFAULT FALSE,
   input_tokens BIGINT NOT NULL, output_tokens BIGINT NOT NULL,
   cache_read_tokens BIGINT NOT NULL, cache_write_tokens BIGINT NOT NULL,
+  cache_write_1h_tokens BIGINT NOT NULL DEFAULT 0,
   cost_usd DOUBLE PRECISION NOT NULL
 );
 CREATE TABLE session_tool_rollup (      -- deduped calls/failures per (tool, category)
