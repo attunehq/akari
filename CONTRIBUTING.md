@@ -67,10 +67,9 @@ the stored schema or the parse projection, and the verification performed
 An approved PR lands through GitHub's merge queue rather than a direct merge.
 The queue re-runs the checks against the tree it would put on `main`, so a
 change that only breaks in combination with another queued change fails in the
-queue instead of on `main`. Two things do not repeat there: Bastion, because
-its review is feedback on the PR and cannot change the merge decision, and
-every check whose tree the PR already proved, which happens whenever the entry
-is first in the queue and already up to date with `main`.
+queue instead of on `main`. A check does not repeat there when the PR already
+proved its tree, which happens whenever the entry is first in the queue and
+already up to date with `main`.
 
 ## Releases
 

@@ -96,10 +96,9 @@ GitHub. Upload images and files with the `github-image-upload` skill
 (`gh image`), which returns `github.com/user-attachments` URLs that stay private
 for a private repository.
 
-Because `scratch/` is ignored, files left there do not dirty the tree, so
-`bastion attest` still sees a clean worktree. Keep it to artifacts: `go vet
-./...` and `gofmt -l .` walk every directory, so a stray `.go` file under
-`scratch/` does get compiled and reported.
+Because `scratch/` is ignored, files left there do not dirty the tree. Keep it
+to artifacts: `go vet ./...` and `gofmt -l .` walk every directory, so a stray
+`.go` file under `scratch/` does get compiled and reported.
 
 ## Cursor Cloud specific instructions
 
