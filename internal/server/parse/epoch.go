@@ -494,4 +494,13 @@ package parse
 // existing sessions to reprice 1-hour writes and re-derive the daily rollup and
 // cache savings. The golden fixtures record no 1-hour split, so only the new
 // CacheWrite1h field (zero on every usage row) moves their snapshots.
-const Epoch = 46
+//
+// Epoch 46 -> 47: bring the OpenCode Zen (opencode/) rows up to Zen's published
+// price list. Price Zen's full token-billed lineup (Claude, GPT-5 through 6.2,
+// Gemini, Kimi, Qwen, GLM-5.3, MiniMax, Grok, Muse), which priced at zero; move
+// GPT-5.6 Sol and Terra to Zen's current rates from 2026-12-02; add Zen's
+// long-context tiers and the Gemini Flash promotion windows; and correct
+// DeepSeek V4 Pro's output rate ($3.48, a transposed $3.84). Rebuild existing
+// sessions to reprice them. The golden OpenCode fixture's Grok 4.6 turns sit
+// below the new 200K tier and are unchanged.
+const Epoch = 47

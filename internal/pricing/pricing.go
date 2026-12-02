@@ -113,6 +113,23 @@ var (
 // eight hours of September 9 UTC rather than splitting that aggregate day.
 var glm53FlashSticker = time.Date(2026, 9, 10, 0, 0, 0, 0, time.UTC)
 
+// OpenCode Zen windows (see the opencode/ block in table). zenVerified is the day
+// the Zen rows were last checked against https://opencode.ai/docs/zen; a Zen row
+// whose price had moved since its previous snapshot changes on this date, since
+// Zen publishes no history to place the change more precisely. Zen discounts
+// Gemini 3.6, 3.7, and 3.8 Flash by 50% "through December 31, 2026", and ran the
+// same discount on Gemini 4 Carbon and Argon through November 30.
+var (
+	zenVerified            = time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC)
+	zenGeminiFlashPromoEnd = time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	zenGemini4PromoEnd     = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+
+	zenGeminiFlash      = Rate{Input: 1.50, Output: 7.50, CacheRead: 0.15}
+	zenGeminiFlashPromo = Rate{Input: 0.75, Output: 3.75, CacheRead: 0.075}
+	zenGemini4          = Rate{Input: 4, Output: 20, CacheRead: 0.20}
+	zenGemini4Promo     = Rate{Input: 2, Output: 10, CacheRead: 0.10}
+)
+
 // openaiLong is the long-context cutoff every tiered OpenAI model shares: "Short
 // context: <=272K input tokens. Long context: >272K input tokens."
 // https://developers.openai.com/api/docs/pricing
@@ -362,8 +379,9 @@ var table = map[string][]DatedRate{
 	// The direct OpenAI, OpenCode Zen, and OpenRouter GPT-5.6 routes do not share
 	// Codex's rates. The openai/ routes are OpenAI's own list price, so they carry
 	// the same dated windows and long-context tier as the unqualified slugs above
-	// rather than a flat current rate. The opencode/ and openrouter/ entries carry
-	// no tier, so they price every request at their base rate.
+	// rather than a flat current rate. The openrouter/ entries carry no tier, so
+	// they price every request at their base rate. The opencode/ entries live in
+	// the OpenCode Zen block below.
 	"openai/gpt-5.6": {
 		{Rate: Rate{Input: 5, Output: 30, Reasoning: 30, CacheWrite: 6.25, CacheRead: 0.50}},
 		{From: gpt56SolReprice, Rate: Rate{Input: 4, Output: 20, Reasoning: 20, CacheWrite: 5, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 8, Output: 30, Reasoning: 30, CacheWrite: 10, CacheRead: 0.80})},
@@ -382,9 +400,6 @@ var table = map[string][]DatedRate{
 		{Rate: Rate{Input: 1, Output: 6, Reasoning: 6, CacheWrite: 1.25, CacheRead: 0.10}},
 		{From: gpt56LunaTerraReprice, Rate: Rate{Input: 0.20, Output: 1.20, Reasoning: 1.20, CacheWrite: 0.25, CacheRead: 0.02}, Long: over(openaiLong, Rate{Input: 0.40, Output: 1.80, Reasoning: 1.80, CacheWrite: 0.50, CacheRead: 0.04})},
 	},
-	"opencode/gpt-5.6-sol":            flat(Rate{Input: 2, Output: 10, Reasoning: 10, CacheWrite: 2.50, CacheRead: 0.20}),
-	"opencode/gpt-5.6-terra":          flat(Rate{Input: 2.50, Output: 15, Reasoning: 15, CacheWrite: 3.125, CacheRead: 0.25}),
-	"opencode/gpt-5.6-luna":           flat(Rate{Input: 0.20, Output: 1.20, Reasoning: 1.20, CacheWrite: 0.25, CacheRead: 0.02}),
 	"openrouter/openai/gpt-5.6-sol":   flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.20}),
 	"openrouter/openai/gpt-5.6-terra": flat(Rate{Input: 2, Output: 12, CacheWrite: 2.50, CacheRead: 0.20}),
 	"openrouter/openai/gpt-5.6-luna":  flat(Rate{Input: 0.20, Output: 1.20, CacheWrite: 0.25, CacheRead: 0.02}),
@@ -434,7 +449,6 @@ var table = map[string][]DatedRate{
 		{From: glm53FlashSticker, Rate: Rate{Input: 0.15, Output: 0.50, CacheRead: 0.03}},
 	},
 	"openrouter/z-ai/glm-5.3-flashx": flat(Rate{Input: 0.37, Output: 1.25, CacheRead: 0.075}),
-	"opencode/glm-5.2":               flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
 	"opencode-go/glm-5.2":            flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
 	"opencode-go/glm-5.3":            flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
 	"opencode-go/glm-5.3-flash": {
@@ -444,11 +458,10 @@ var table = map[string][]DatedRate{
 
 	// DeepSeek V4. OpenCode Zen matches the direct sticker rate for Flash but not
 	// its smaller direct cache-read rate. OpenCode Go and OpenRouter select
-	// different serving routes, so all four identities remain separate.
+	// different serving routes, so all four identities remain separate. The
+	// opencode/ rows live in the OpenCode Zen block below.
 	"deepseek/deepseek-v4-flash":            flat(Rate{Input: 0.14, Output: 0.28, Reasoning: 0.28, CacheRead: 0.0028}),
 	"deepseek/deepseek-v4-pro":              flat(Rate{Input: 0.435, Output: 0.87, Reasoning: 0.87, CacheRead: 0.003625}),
-	"opencode/deepseek-v4-flash":            flat(Rate{Input: 0.14, Output: 0.28, Reasoning: 0.28, CacheRead: 0.028}),
-	"opencode/deepseek-v4-pro":              flat(Rate{Input: 1.74, Output: 3.84, Reasoning: 3.84, CacheRead: 0.145}),
 	"opencode-go/deepseek-v4-flash":         flat(Rate{Input: 0.22, Output: 0.66, Reasoning: 0.66, CacheRead: 0.007}),
 	"opencode-go/deepseek-v4-pro":           flat(Rate{Input: 0.66, Output: 1.98, Reasoning: 1.98, CacheRead: 0.022}),
 	"openrouter/deepseek/deepseek-v4-flash": flat(Rate{Input: 0.0868, Output: 0.1736, CacheRead: 0.01736}),
@@ -460,19 +473,159 @@ var table = map[string][]DatedRate{
 	"kimi-coding/kimi-for-coding":           flat(Rate{Input: 0.95, Output: 4, CacheRead: 0.19}),
 	"kimi-coding/kimi-for-coding-highspeed": flat(Rate{Input: 1.90, Output: 8, CacheRead: 0.38}),
 	"openrouter/moonshotai/kimi-k3":         flat(Rate{Input: 3, Output: 15, CacheRead: 0.30}),
-	"opencode/kimi-k3":                      flat(Rate{Input: 3, Output: 15, Reasoning: 15, CacheRead: 0.30}),
 	"opencode-go/kimi-k3":                   flat(Rate{Input: 3, Output: 15, Reasoning: 15, CacheRead: 0.30}),
 	"minimax/minimax-m2.7":                  flat(Rate{Input: 0.30, Output: 1.20, CacheWrite: 0.375, CacheRead: 0.06}),
 	"openrouter/minimax/minimax-m2.7":       flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}),
-	"opencode/minimax-m2.7":                 flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.06}),
 	"opencode-go/minimax-m2.7":              flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.06}),
 	"google/gemini-3.7-flash":               flat(Rate{Input: 0.75, Output: 3.75, CacheRead: 0.075}),
 	"openrouter/google/gemini-3.7-flash":    flat(Rate{Input: 0.375, Output: 1.875, CacheWrite: 0.020833, CacheRead: 0.0375}),
-	"opencode/gemini-3.7-flash":             flat(Rate{Input: 1.50, Output: 7.50, Reasoning: 7.50, CacheRead: 0.15}),
 	"openrouter/qwen/qwen3.8-flash":         flat(Rate{Input: 0.15, Output: 0.47, CacheWrite: 0.20, CacheRead: 0.016}),
 	"openrouter/qwen/qwen3.8-max":           flat(Rate{Input: 2, Output: 6, CacheWrite: 2.50, CacheRead: 0.25}),
 	"opencode-go/qwen3.8-flash":             flat(Rate{Input: 0.15, Output: 0.47, Reasoning: 0.47, CacheWrite: 0.20, CacheRead: 0.016}),
 	"opencode-go/qwen3.8-max":               flat(Rate{Input: 2, Output: 6, Reasoning: 6, CacheWrite: 2.50, CacheRead: 0.25}),
+
+	// OpenCode Zen (provider "opencode"), OpenCode's pay-as-you-go gateway. Zen
+	// sells each model at one fixed price, with no routing to cheaper hosts, so
+	// these rates are exact rather than estimates (contrast OpenRouter, whose
+	// entries are its listed price and whose upstream host is not logged). The
+	// block mirrors the token-billed chat models on https://opencode.ai/docs/zen,
+	// verified 2026-12-02 against the same rates in models.dev's opencode catalog.
+	// Free models stay unpriced, like Z.AI's free tiers, and so do the embedding,
+	// image, voice, and "decision" models no coding session reports. Zen's long-
+	// context tiers price the whole request, like OpenAI's and Anthropic's.
+	// Reasoning bills at output (RateAt fills it for provider-qualified keys).
+	//
+	// Rows whose price moved since the 2026-08-28 snapshot keep the old rate
+	// before zenVerified, so usage already reported keeps its cost. glm-5.2 and
+	// deepseek-v4-flash are no longer sold on Zen and keep their last rates. The
+	// GLM-5.3, DeepSeek V4.1 Flash, and Mistral Large 4 rates are discounts Zen
+	// publishes with no end date: when Zen drops one, add a dated window.
+	"opencode/claude-fable-5":   flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheRead: 1}),
+	"opencode/claude-fable-5-1": flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheRead: 0.25}),
+	"opencode/claude-fable-5-2": flat(Rate{Input: 8, Output: 40, CacheWrite: 10, CacheRead: 0.20}),
+	"opencode/claude-haiku-4-5": flat(Rate{Input: 1, Output: 5, CacheWrite: 1.25, CacheRead: 0.10}),
+	"opencode/claude-haiku-5-5": {
+		{Rate: Rate{Input: 0.10, Output: 0.50, CacheWrite: 0.125, CacheRead: 0.01}, Long: over(100_000, Rate{Input: 0.50, Output: 2.50, CacheWrite: 0.625, CacheRead: 0.05})},
+	},
+	"opencode/claude-opus-4-5": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheRead: 0.50}),
+	"opencode/claude-opus-4-6": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheRead: 0.50}),
+	"opencode/claude-opus-4-7": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheRead: 0.50}),
+	"opencode/claude-opus-4-8": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheRead: 0.50}),
+	"opencode/claude-opus-5":   flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheRead: 0.50}),
+	"opencode/claude-opus-5-5": flat(Rate{Input: 4, Output: 20, CacheWrite: 5, CacheRead: 0.20}),
+	"opencode/claude-sonnet-4-5": {
+		{Rate: Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheRead: 0.30}, Long: over(200_000, Rate{Input: 6, Output: 22.50, CacheWrite: 7.50, CacheRead: 0.60})},
+	},
+	"opencode/claude-sonnet-4-6":     flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheRead: 0.30}),
+	"opencode/claude-sonnet-5":       flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.20}),
+	"opencode/claude-sonnet-5-5":     flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.10}),
+	"opencode/deepseek-v4-pro":       flat(Rate{Input: 1.74, Output: 3.48, CacheRead: 0.145}),
+	"opencode/deepseek-v4.1-flash":   flat(Rate{Input: 0.12, Output: 0.48, CacheRead: 0.0024}),
+	"opencode/gemini-3.5-flash":      flat(Rate{Input: 1.50, Output: 9, CacheRead: 0.15}),
+	"opencode/gemini-3.5-flash-lite": flat(Rate{Input: 0.30, Output: 2.50, CacheRead: 0.03}),
+	"opencode/gemini-3.6-flash": {
+		{Rate: zenGeminiFlashPromo},
+		{From: zenGeminiFlashPromoEnd, Rate: zenGeminiFlash},
+	},
+	"opencode/gemini-3.7-flash": {
+		{Rate: zenGeminiFlash},
+		{From: zenVerified, Rate: zenGeminiFlashPromo},
+		{From: zenGeminiFlashPromoEnd, Rate: zenGeminiFlash},
+	},
+	"opencode/gemini-3.8-flash": {
+		{Rate: zenGeminiFlashPromo},
+		{From: zenGeminiFlashPromoEnd, Rate: zenGeminiFlash},
+	},
+	"opencode/gemini-4-argon": {
+		{Rate: zenGemini4Promo},
+		{From: zenGemini4PromoEnd, Rate: zenGemini4},
+	},
+	"opencode/gemini-4-carbon": {
+		{Rate: zenGemini4Promo},
+		{From: zenGemini4PromoEnd, Rate: zenGemini4},
+	},
+	"opencode/gemini-4-hydrogen":   flat(Rate{Input: 1.50, Output: 7.50, CacheRead: 0.075}),
+	"opencode/gemini-4-neon":       flat(Rate{Input: 3, Output: 15, CacheRead: 0.15}),
+	"opencode/glm-5.3":             flat(Rate{Input: 0.56, Output: 1.76, CacheRead: 0.104}),
+	"opencode/glm-5.3-flash":       flat(Rate{Input: 0.15, Output: 0.50, CacheRead: 0.03}),
+	"opencode/gpt-5":               flat(Rate{Input: 1.07, Output: 8.50, CacheRead: 0.107}),
+	"opencode/gpt-5-codex":         flat(Rate{Input: 1.07, Output: 8.50, CacheRead: 0.107}),
+	"opencode/gpt-5-nano":          flat(Rate{Input: 0.05, Output: 0.40, CacheRead: 0.005}),
+	"opencode/gpt-5.1":             flat(Rate{Input: 1.07, Output: 8.50, CacheRead: 0.107}),
+	"opencode/gpt-5.1-codex":       flat(Rate{Input: 1.07, Output: 8.50, CacheRead: 0.107}),
+	"opencode/gpt-5.1-codex-max":   flat(Rate{Input: 1.25, Output: 10, CacheRead: 0.125}),
+	"opencode/gpt-5.1-codex-mini":  flat(Rate{Input: 0.25, Output: 2, CacheRead: 0.025}),
+	"opencode/gpt-5.2":             flat(Rate{Input: 1.75, Output: 14, CacheRead: 0.175}),
+	"opencode/gpt-5.2-codex":       flat(Rate{Input: 1.75, Output: 14, CacheRead: 0.175}),
+	"opencode/gpt-5.3-codex":       flat(Rate{Input: 1.75, Output: 14, CacheRead: 0.175}),
+	"opencode/gpt-5.3-codex-spark": flat(Rate{Input: 1.75, Output: 14, CacheRead: 0.175}),
+	"opencode/gpt-5.4": {
+		{Rate: Rate{Input: 2.50, Output: 15, CacheRead: 0.25}, Long: over(openaiLong, Rate{Input: 5, Output: 22.50, CacheRead: 0.50})},
+	},
+	"opencode/gpt-5.4-mini": flat(Rate{Input: 0.75, Output: 4.50, CacheRead: 0.075}),
+	"opencode/gpt-5.4-nano": flat(Rate{Input: 0.20, Output: 1.25, CacheRead: 0.02}),
+	"opencode/gpt-5.4-pro":  flat(Rate{Input: 30, Output: 180, CacheRead: 30}),
+	"opencode/gpt-5.5": {
+		{Rate: Rate{Input: 5, Output: 30, CacheRead: 0.50}, Long: over(openaiLong, Rate{Input: 10, Output: 45, CacheRead: 1})},
+	},
+	"opencode/gpt-5.5-pro": flat(Rate{Input: 30, Output: 180, CacheRead: 30}),
+	"opencode/gpt-5.6-luna": {
+		{Rate: Rate{Input: 0.20, Output: 1.20, CacheWrite: 0.25, CacheRead: 0.02}, Long: over(openaiLong, Rate{Input: 0.40, Output: 1.80, CacheWrite: 0.50, CacheRead: 0.04})},
+	},
+	"opencode/gpt-5.6-sol": {
+		{Rate: Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.20}},
+		{From: zenVerified, Rate: Rate{Input: 4, Output: 20, CacheWrite: 5, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 8, Output: 30, CacheWrite: 10, CacheRead: 0.80})},
+	},
+	"opencode/gpt-5.6-terra": {
+		{Rate: Rate{Input: 2.50, Output: 15, CacheWrite: 3.125, CacheRead: 0.25}},
+		{From: zenVerified, Rate: Rate{Input: 2, Output: 12, CacheWrite: 2.50, CacheRead: 0.20}, Long: over(openaiLong, Rate{Input: 4, Output: 18, CacheWrite: 5, CacheRead: 0.40})},
+	},
+	"opencode/gpt-6-astra": {
+		{Rate: Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheRead: 1}, Long: over(openaiLong, Rate{Input: 20, Output: 75, CacheWrite: 25, CacheRead: 2})},
+	},
+	"opencode/gpt-6-luna": {
+		{Rate: Rate{Input: 0.10, Output: 0.50, CacheWrite: 0.125, CacheRead: 0.01}, Long: over(openaiLong, Rate{Input: 0.20, Output: 0.75, CacheWrite: 0.25, CacheRead: 0.02})},
+	},
+	"opencode/gpt-6-sol": {
+		{Rate: Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.20}, Long: over(openaiLong, Rate{Input: 4, Output: 15, CacheWrite: 5, CacheRead: 0.40})},
+	},
+	"opencode/gpt-6.1-sol": {
+		{Rate: Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.10}, Long: over(openaiLong, Rate{Input: 4, Output: 15, CacheWrite: 5, CacheRead: 0.20})},
+	},
+	"opencode/gpt-6.2-astra": {
+		{Rate: Rate{Input: 8, Output: 40, CacheWrite: 10, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 16, Output: 60, CacheWrite: 20, CacheRead: 0.80})},
+	},
+	"opencode/gpt-6.2-sol": {
+		{Rate: Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.10}, Long: over(openaiLong, Rate{Input: 4, Output: 15, CacheWrite: 5, CacheRead: 0.20})},
+	},
+	"opencode/grok-4.5": {
+		{Rate: Rate{Input: 2, Output: 6, CacheRead: 0.30}, Long: over(200_000, Rate{Input: 4, Output: 12, CacheRead: 0.60})},
+	},
+	"opencode/grok-4.6": {
+		{Rate: Rate{Input: 2, Output: 6, CacheRead: 0.50}, Long: over(200_000, Rate{Input: 4, Output: 12, CacheRead: 1})},
+	},
+	"opencode/grok-4.7": {
+		{Rate: Rate{Input: 2, Output: 6, CacheRead: 0.50}, Long: over(200_000, Rate{Input: 4, Output: 12, CacheRead: 1})},
+	},
+	"opencode/grok-build-0.1":  flat(Rate{Input: 1, Output: 2, CacheRead: 0.20}),
+	"opencode/kimi-k3":         flat(Rate{Input: 3, Output: 15, CacheWrite: 3, CacheRead: 0.30}),
+	"opencode/kimi-k3.1-pro":   flat(Rate{Input: 2, Output: 10, CacheWrite: 2, CacheRead: 0.20}),
+	"opencode/minimax-m2.5":    flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}),
+	"opencode/minimax-m2.7":    flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}),
+	"opencode/minimax-m3":      flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}),
+	"opencode/mistral-large-4": flat(Rate{Input: 0.68, Output: 2.09, CacheRead: 0.07}),
+	"opencode/muse-ember-1.0": {
+		{Rate: Rate{Input: 0.10, Output: 0.50, CacheRead: 0.004}, Long: over(200_000, Rate{Input: 0.30, Output: 1.50, CacheRead: 0.012})},
+	},
+	"opencode/muse-spark-1.2":    flat(Rate{Input: 1.25, Output: 4.25, CacheRead: 0.15}),
+	"opencode/muse-spark-1.3":    flat(Rate{Input: 1.25, Output: 4.25, CacheRead: 0.15}),
+	"opencode/muse-wonder-1.0":   flat(Rate{Input: 4, Output: 20, CacheRead: 0.20}),
+	"opencode/qwen3.5-plus":      flat(Rate{Input: 0.20, Output: 1.20, CacheWrite: 0.25, CacheRead: 0.02}),
+	"opencode/qwen3.6-plus":      flat(Rate{Input: 0.50, Output: 3, CacheWrite: 0.625, CacheRead: 0.05}),
+	"opencode/qwen3.8-flash":     flat(Rate{Input: 0.15, Output: 0.47, CacheWrite: 0.20, CacheRead: 0.016}),
+	"opencode/qwen3.8-max":       flat(Rate{Input: 2, Output: 6, CacheWrite: 2.50, CacheRead: 0.25}),
+	"opencode/glm-5.2":           flat(Rate{Input: 1.40, Output: 4.40, CacheRead: 0.26}),
+	"opencode/deepseek-v4-flash": flat(Rate{Input: 0.14, Output: 0.28, CacheRead: 0.028}),
 
 	// xAI Grok, as served through the Grok CLI (grok.com accounts). The Grok
 	// reducer prefers turn_completed costUsdTicks when present (1 tick = 1e-10
@@ -492,7 +645,6 @@ var table = map[string][]DatedRate{
 	"grok-4.6":                 flat(Rate{Input: 2, Output: 6, CacheRead: 0.50}),
 	"grok-4.7":                 flat(Rate{Input: 2, Output: 6, CacheRead: 0.50}),
 	"grok-4.5":                 flat(Rate{Input: 2, Output: 6, CacheRead: 0.30}),
-	"opencode/grok-4.6":        flat(Rate{Input: 2, Output: 6, Reasoning: 6, CacheRead: 0.50}),
 	"opencode-go/grok-4.6":     flat(Rate{Input: 2, Output: 6, Reasoning: 6, CacheRead: 0.50}),
 	"openrouter/x-ai/grok-4.6": flat(Rate{Input: 2, Output: 6, CacheRead: 0.50}),
 	// Grok 4.3 and the Grok 4.20 models, an older and cheaper line that xAI
