@@ -114,11 +114,15 @@ type SessionIdentityDelta struct {
 // and SourceIndex identify the transcript line it came from; together with
 // DedupKey they drive the in-memory dedup (see foldUsage).
 type ProjUsage struct {
-	MessageOrdinal  *int
-	Model           string
-	Input           int
-	Output          int
-	CacheWrite      int
+	MessageOrdinal *int
+	Model          string
+	Input          int
+	Output         int
+	CacheWrite     int
+	// CacheWrite1h is the 1-hour share of CacheWrite (parser.Usage.CacheWrite1h).
+	// The aggregate cache-savings paths sum it beside CacheWrite, since a summed
+	// write total cannot say which duration each write bought.
+	CacheWrite1h    int
 	CacheRead       int
 	Reasoning       int
 	CostUSD         float64
@@ -961,7 +965,7 @@ func writeUsage(ctx context.Context, tx pgx.Tx, sessionID int64, usage []ProjUsa
 			ord = *u.MessageOrdinal
 		}
 		rows = append(rows, []any{
-			sessionID, ord, sanitizeText(u.Model), u.Input, u.Output, u.CacheWrite, u.CacheRead,
+			sessionID, ord, sanitizeText(u.Model), u.Input, u.Output, u.CacheWrite, u.CacheWrite1h, u.CacheRead,
 			u.Reasoning, u.CostUSD, u.CostSource, u.ModelNamePublic, u.LongContext,
 			nullTime(u.OccurredAt), key, u.SourceOffset, u.SourceIndex,
 		})
@@ -995,12 +999,12 @@ func writeUsage(ctx context.Context, tx pgx.Tx, sessionID int64, usage []ProjUsa
 		// that SessionCacheStats computes per (model, day, tier) over the whole
 		// session, which is what lets the rollup and that recompute reconcile
 		// exactly.
-		roll.cacheSavingsUSD += pricing.CacheSavings(u.Model, u.OccurredAt, u.LongContext, int64(u.CacheRead), int64(u.CacheWrite))
+		roll.cacheSavingsUSD += pricing.CacheSavings(u.Model, u.OccurredAt, u.LongContext, int64(u.CacheRead), int64(u.CacheWrite), int64(u.CacheWrite1h))
 	}
 
 	if _, err := tx.CopyFrom(ctx, pgx.Identifier{"usage_events"},
 		[]string{"session_id", "message_ordinal", "model", "input_tokens", "output_tokens",
-			"cache_write_tokens", "cache_read_tokens", "reasoning_tokens", "cost_usd",
+			"cache_write_tokens", "cache_write_1h_tokens", "cache_read_tokens", "reasoning_tokens", "cost_usd",
 			"cost_source", "model_name_public", "long_context", "occurred_at", "dedup_key", "source_offset", "source_index"},
 		pgx.CopyFromRows(rows)); err != nil {
 		return usageRollup{}, fmt.Errorf("copy usage events for session %d: %w", sessionID, err)

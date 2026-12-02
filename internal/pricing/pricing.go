@@ -26,12 +26,30 @@ import (
 // rollup are both re-derived by the epoch rebuild, so the bump is all a reprice needs.
 
 // Rate holds per-million-token prices for one model family.
+//
+// CacheWrite is the default cache-write rate: Anthropic's 5-minute write, and the
+// only write rate every other provider publishes. CacheWrite1h is Anthropic's
+// 1-hour write (2x input, against the 5-minute write's 1.25x). Claude Code
+// requests the 1-hour cache and records which duration each write bought, so a
+// usage event carries the 1-hour share of its writes separately. A rate that
+// leaves CacheWrite1h unset prices any 1-hour writes at CacheWrite, which is all a
+// provider without the distinction can mean.
 type Rate struct {
-	Input      float64
-	Output     float64
-	Reasoning  float64
-	CacheWrite float64 // cache creation
-	CacheRead  float64
+	Input        float64
+	Output       float64
+	Reasoning    float64
+	CacheWrite   float64 // cache creation (Anthropic: the 5-minute write)
+	CacheWrite1h float64 // Anthropic's 1-hour cache write; zero means CacheWrite
+	CacheRead    float64
+}
+
+// cacheWrite1h is the rate a 1-hour cache write pays: CacheWrite1h where the
+// provider publishes one, CacheWrite otherwise.
+func (r Rate) cacheWrite1h() float64 {
+	if r.CacheWrite1h != 0 {
+		return r.CacheWrite1h
+	}
+	return r.CacheWrite
 }
 
 // DatedRate is a rate that took effect on a date and stays in effect until the next
@@ -131,32 +149,36 @@ const openaiLong = 272_000
 // future and sibling models stay unknown. When adding a model, add its exact ID; do
 // not widen an existing key.
 var table = map[string][]DatedRate{
+	// Every Anthropic model writes the 5-minute cache at 1.25x input and the 1-hour
+	// cache at 2x input; the 1h column is the "1h cache writes" column of
+	// https://platform.claude.com/docs/en/about-claude/pricing, verified 2026-12-02.
+	//
 	// Fable and Mythos share pricing at each version: $10/$50 with a 1.25x cache
 	// write. The 5.1 pair breaks the usual 0.1x cache read, which every other
 	// Anthropic model follows, and charges 0.025x ($0.25/MTok) instead.
-	"claude-fable-5":    flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheRead: 1.00}),
-	"claude-mythos-5":   flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheRead: 1.00}),
-	"claude-fable-5-1":  flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheRead: 0.25}),
-	"claude-mythos-5-1": flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheRead: 0.25}),
+	"claude-fable-5":    flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheWrite1h: 20, CacheRead: 1.00}),
+	"claude-mythos-5":   flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheWrite1h: 20, CacheRead: 1.00}),
+	"claude-fable-5-1":  flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheWrite1h: 20, CacheRead: 0.25}),
+	"claude-mythos-5-1": flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheWrite1h: 20, CacheRead: 0.25}),
 	// The 5.2 pair drops to $8/$40 and keeps 5.1's 0.025x cache read:
 	// https://platform.claude.com/docs/en/about-claude/pricing
-	"claude-fable-5-2":  flat(Rate{Input: 8, Output: 40, CacheWrite: 10, CacheRead: 0.20}),
-	"claude-mythos-5-2": flat(Rate{Input: 8, Output: 40, CacheWrite: 10, CacheRead: 0.20}),
+	"claude-fable-5-2":  flat(Rate{Input: 8, Output: 40, CacheWrite: 10, CacheWrite1h: 16, CacheRead: 0.20}),
+	"claude-mythos-5-2": flat(Rate{Input: 8, Output: 40, CacheWrite: 10, CacheWrite1h: 16, CacheRead: 0.20}),
 
 	// Opus: 4.0/4.1 at $15/$75, 4.5 through 5 at $5/$25. Opus 5.5 is
 	// $4/$20 with cache reads at 0.05x input instead of the usual 0.1x.
 	// https://platform.claude.com/docs/en/models/opus-5-5/overview
 	// Opus 5 is a drop-in upgrade at Opus 4.8's rate. "claude-opus-4" is
 	// Opus 4.0's dateless ID (claude-opus-4-20250514 normalizes to it).
-	"claude-opus-4":   flat(Rate{Input: 15, Output: 75, CacheWrite: 18.75, CacheRead: 1.50}),
-	"claude-opus-4-0": flat(Rate{Input: 15, Output: 75, CacheWrite: 18.75, CacheRead: 1.50}),
-	"claude-opus-4-1": flat(Rate{Input: 15, Output: 75, CacheWrite: 18.75, CacheRead: 1.50}),
-	"claude-opus-4-5": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheRead: 0.50}),
-	"claude-opus-4-6": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheRead: 0.50}),
-	"claude-opus-4-7": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheRead: 0.50}),
-	"claude-opus-4-8": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheRead: 0.50}),
-	"claude-opus-5":   flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheRead: 0.50}),
-	"claude-opus-5-5": flat(Rate{Input: 4, Output: 20, CacheWrite: 5, CacheRead: 0.20}),
+	"claude-opus-4":   flat(Rate{Input: 15, Output: 75, CacheWrite: 18.75, CacheWrite1h: 30, CacheRead: 1.50}),
+	"claude-opus-4-0": flat(Rate{Input: 15, Output: 75, CacheWrite: 18.75, CacheWrite1h: 30, CacheRead: 1.50}),
+	"claude-opus-4-1": flat(Rate{Input: 15, Output: 75, CacheWrite: 18.75, CacheWrite1h: 30, CacheRead: 1.50}),
+	"claude-opus-4-5": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50}),
+	"claude-opus-4-6": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50}),
+	"claude-opus-4-7": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50}),
+	"claude-opus-4-8": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50}),
+	"claude-opus-5":   flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50}),
+	"claude-opus-5-5": flat(Rate{Input: 4, Output: 20, CacheWrite: 5, CacheWrite1h: 8, CacheRead: 0.20}),
 
 	// Sonnet: $3/$15 from 3.5 through 4.6, and $2/$10 for Sonnet 5 and 5.5.
 	// https://platform.claude.com/docs/en/about-claude/pricing
@@ -168,14 +190,14 @@ var table = map[string][]DatedRate{
 	// single flat window like every other Sonnet. Cache rates track input at the
 	// usual Anthropic ratios (write 1.25x, read 0.1x). "claude-sonnet-4" is Sonnet
 	// 4.0's dateless ID (claude-sonnet-4-20250514 normalizes to it).
-	"claude-sonnet-5":   flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.20}),
-	"claude-sonnet-5-5": flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.10}),
-	"claude-sonnet-4":   flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheRead: 0.30}),
-	"claude-sonnet-4-0": flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheRead: 0.30}),
-	"claude-sonnet-4-5": flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheRead: 0.30}),
-	"claude-sonnet-4-6": flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheRead: 0.30}),
-	"claude-3-7-sonnet": flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheRead: 0.30}),
-	"claude-3-5-sonnet": flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheRead: 0.30}),
+	"claude-sonnet-5":   flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheWrite1h: 4, CacheRead: 0.20}),
+	"claude-sonnet-5-5": flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheWrite1h: 4, CacheRead: 0.10}),
+	"claude-sonnet-4":   flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheWrite1h: 6, CacheRead: 0.30}),
+	"claude-sonnet-4-0": flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheWrite1h: 6, CacheRead: 0.30}),
+	"claude-sonnet-4-5": flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheWrite1h: 6, CacheRead: 0.30}),
+	"claude-sonnet-4-6": flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheWrite1h: 6, CacheRead: 0.30}),
+	"claude-3-7-sonnet": flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheWrite1h: 6, CacheRead: 0.30}),
+	"claude-3-5-sonnet": flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheWrite1h: 6, CacheRead: 0.30}),
 
 	// Haiku: 5.5 is the current generation, 4.5 the only 4.x, 3.5 the one before.
 	// Haiku 5.5 bills by prompt length: "for prompts up to 100,000 tokens"
@@ -184,11 +206,11 @@ var table = map[string][]DatedRate{
 	// prompt counts cache reads and writes. Verified 2026-11-23:
 	// https://platform.claude.com/docs/en/about-claude/pricing
 	"claude-haiku-5-5": {{
-		Rate: Rate{Input: 0.10, Output: 0.50, CacheWrite: 0.125, CacheRead: 0.01},
-		Long: over(100_000, Rate{Input: 0.50, Output: 2.50, CacheWrite: 0.625, CacheRead: 0.05}),
+		Rate: Rate{Input: 0.10, Output: 0.50, CacheWrite: 0.125, CacheWrite1h: 0.2, CacheRead: 0.01},
+		Long: over(100_000, Rate{Input: 0.50, Output: 2.50, CacheWrite: 0.625, CacheWrite1h: 1, CacheRead: 0.05}),
 	}},
-	"claude-haiku-4-5": flat(Rate{Input: 1, Output: 5, CacheWrite: 1.25, CacheRead: 0.10}),
-	"claude-3-5-haiku": flat(Rate{Input: 0.80, Output: 4, CacheWrite: 1, CacheRead: 0.08}),
+	"claude-haiku-4-5": flat(Rate{Input: 1, Output: 5, CacheWrite: 1.25, CacheWrite1h: 2, CacheRead: 0.10}),
+	"claude-3-5-haiku": flat(Rate{Input: 0.80, Output: 4, CacheWrite: 1, CacheWrite1h: 1.6, CacheRead: 0.08}),
 
 	// GPT-6 Astra standard short-context rates, verified 2026-09-04:
 	// https://developers.openai.com/api/docs/pricing
@@ -495,7 +517,7 @@ var table = map[string][]DatedRate{
 // from here to table is the explicit release decision and requires a parse epoch bump.
 var undisclosedRates = map[string][]DatedRate{
 	// Invitation-only predecessor to the released Mythos 5 model.
-	"claude-mythos-preview": flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheRead: 1.00}),
+	"claude-mythos-preview": flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheWrite1h: 20, CacheRead: 1.00}),
 }
 
 // publicUnpricedModels is the exact allowlist for released models that have no
@@ -672,12 +694,14 @@ func IsLongContext(model string, at time.Time, input, cacheRead, cacheWrite int6
 
 // Cost returns the estimated USD cost for a token count under a model at the time
 // the usage occurred, and whether the model had a rate. Token counts are in
-// tokens (not millions). An unknown model returns zero and false. The time
+// tokens (not millions). cacheWrite is every cache-write token; cacheWrite1h is
+// the share of them that bought Anthropic's 1-hour cache, priced at the 1-hour
+// write rate while the rest pay CacheWrite. An unknown model returns zero and false. The time
 // selects the date-effective rate window. The prompt volume selects the
 // long-context tier for the models that publish one (see IsLongContext), and the
 // tier prices the full request, so Cost classifies the request itself; callers
 // always pass one request's counts, never an aggregate.
-func Cost(model string, at time.Time, input, output, cacheWrite, cacheRead, reasoning int) (float64, bool) {
+func Cost(model string, at time.Time, input, output, cacheWrite, cacheWrite1h, cacheRead, reasoning int) (float64, bool) {
 	w, qualified, ok := windowFor(model, at)
 	if !ok {
 		return 0, false
@@ -686,7 +710,8 @@ func Cost(model string, at time.Time, input, output, cacheWrite, cacheRead, reas
 	const million = 1_000_000.0
 	cost := float64(input)/million*r.Input +
 		float64(output)/million*r.Output +
-		float64(cacheWrite)/million*r.CacheWrite +
+		float64(cacheWrite-cacheWrite1h)/million*r.CacheWrite +
+		float64(cacheWrite1h)/million*r.cacheWrite1h() +
 		float64(cacheRead)/million*r.CacheRead
 	if reasoning != 0 {
 		cost += float64(reasoning) / million * r.Reasoning
@@ -705,7 +730,8 @@ func Cost(model string, at time.Time, input, output, cacheWrite, cacheRead, reas
 // Caching changes only the prompt side. A token served from cache (cacheRead) would
 // otherwise be billed at the input rate; a token written to cache (cacheWrite) would
 // otherwise be a plain input token too. So the saving is the rate gap on each, summed:
-// cacheRead*(Input-CacheRead) + cacheWrite*(Input-CacheWrite).
+// cacheRead*(Input-CacheRead) + cacheWrite*(Input-CacheWrite), with the 1-hour
+// share of the writes (cacheWrite1h, a subset of cacheWrite) at the 1-hour rate.
 //
 // For Claude the cacheWrite term is negative: cache creation is priced above input
 // (the premium paid up front to make later reads cheap), so netting it in keeps the
@@ -729,13 +755,14 @@ func Cost(model string, at time.Time, input, output, cacheWrite, cacheRead, reas
 // that rolls many events into one figure must bucket them so every event in a bucket
 // falls in one rate window (see store/analytics_cache.go), since a single time picks a
 // single window for the whole sum.
-func CacheSavings(model string, at time.Time, longContext bool, cacheRead, cacheWrite int64) float64 {
+func CacheSavings(model string, at time.Time, longContext bool, cacheRead, cacheWrite, cacheWrite1h int64) float64 {
 	r, ok := RateAtTier(model, at, longContext)
 	if !ok {
 		return 0
 	}
 	const million = 1_000_000.0
 	saving := float64(cacheRead)/million*(r.Input-r.CacheRead) +
-		float64(cacheWrite)/million*(r.Input-r.CacheWrite)
+		float64(cacheWrite-cacheWrite1h)/million*(r.Input-r.CacheWrite) +
+		float64(cacheWrite1h)/million*(r.Input-r.cacheWrite1h())
 	return saving
 }

@@ -484,4 +484,14 @@ package parse
 // rates. Sessions on them were priced at zero. Rebuild existing sessions to
 // replace unknown costs and recompute cache savings. Golden fixtures use none of
 // these models and are unchanged.
-const Epoch = 45
+//
+// Epoch 45 -> 46: price Anthropic's 1-hour cache writes at their published 2x
+// input rate instead of the 5-minute write's 1.25x. Claude Code requests the
+// 1-hour cache and records the split per request (usage.cache_creation), so the
+// Claude reducer now carries the 1-hour share of each event's writes
+// (usage_events.cache_write_1h_tokens, migration 0062), session_usage_daily sums
+// it, and cost and cache savings price that share at the 1-hour rate. Rebuild
+// existing sessions to reprice 1-hour writes and re-derive the daily rollup and
+// cache savings. The golden fixtures record no 1-hour split, so only the new
+// CacheWrite1h field (zero on every usage row) moves their snapshots.
+const Epoch = 46

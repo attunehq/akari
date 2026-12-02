@@ -127,9 +127,9 @@ func TestRollupsDerivedInRebuild(t *testing.T) {
 	// Usage: (2026-06-03, m1) folds two events; (2026-06-04, m2) has an unknown rate; the
 	// undated event lands on a NULL day. Unknown rates contribute zero cost.
 	assertRows(t, st, "session_usage_daily", sid, []string{
-		`(` + fmt.Sprint(sid) + `,,m1,7,0,0,0,0.1,f)`,
-		`(` + fmt.Sprint(sid) + `,2026-06-03,m1,300,30,50,5,1.5,f)`,
-		`(` + fmt.Sprint(sid) + `,2026-06-04,m2,10,0,0,0,0,f)`,
+		`(` + fmt.Sprint(sid) + `,,m1,7,0,0,0,0.1,f,0)`,
+		`(` + fmt.Sprint(sid) + `,2026-06-03,m1,300,30,50,5,1.5,f,0)`,
+		`(` + fmt.Sprint(sid) + `,2026-06-04,m2,10,0,0,0,0,f,0)`,
 	})
 
 	// Tools: the replayed Read collapses to one call; Bash's empty category normalizes to

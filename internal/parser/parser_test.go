@@ -890,3 +890,34 @@ func TestParseGrokTrailingPrompt(t *testing.T) {
 		t.Fatalf("messages = %+v", s.Messages)
 	}
 }
+
+// TestParseClaudeCacheWriteDurations pins the 1-hour share of a request's cache
+// writes, which prices above the 5-minute write. Claude Code records the split
+// under usage.cache_creation; the reducer keeps the total as CacheWrite and the
+// 1-hour share as CacheWrite1h, clamped to the total so a malformed split cannot
+// price more writes than ran, and leaves it zero when the split is absent.
+func TestParseClaudeCacheWriteDurations(t *testing.T) {
+	line := func(id, usage string) string {
+		return `{"type":"assistant","timestamp":"2026-12-01T08:00:00Z","message":{"id":"` + id + `","model":"claude-opus-5-5","content":[{"type":"text","text":"ok"}],"usage":` + usage + `}}` + "\n"
+	}
+	raw := []byte(line("m_split", `{"input_tokens":2,"output_tokens":5,"cache_creation_input_tokens":900,"cache_read_input_tokens":10,"cache_creation":{"ephemeral_1h_input_tokens":600,"ephemeral_5m_input_tokens":300}}`) +
+		line("m_none", `{"input_tokens":2,"output_tokens":5,"cache_creation_input_tokens":400}`) +
+		line("m_over", `{"input_tokens":2,"output_tokens":5,"cache_creation_input_tokens":100,"cache_creation":{"ephemeral_1h_input_tokens":250}}`))
+	s, err := Parse(AgentClaude, raw)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	want := map[string][2]int{"m_split": {900, 600}, "m_none": {400, 0}, "m_over": {100, 100}}
+	if len(s.UsageEvent) != len(want) {
+		t.Fatalf("usage rows = %d, want %d", len(s.UsageEvent), len(want))
+	}
+	for _, u := range s.UsageEvent {
+		w, ok := want[u.DedupKey]
+		if !ok {
+			t.Fatalf("unexpected usage row %q", u.DedupKey)
+		}
+		if u.CacheWrite != w[0] || u.CacheWrite1h != w[1] {
+			t.Errorf("%s: cache write = %d (1h %d), want %d (1h %d)", u.DedupKey, u.CacheWrite, u.CacheWrite1h, w[0], w[1])
+		}
+	}
+}

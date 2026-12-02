@@ -159,15 +159,19 @@ func (r *reducer) reduceClaude(region []byte, base int64) error {
 			// and the rebuild's dedup keeps one per DedupKey (the API message id).
 			if u := msg.Get("usage"); u.Exists() {
 				o := ord
+				cacheWrite := int(u.Get("cache_creation_input_tokens").Int())
 				r.addUsage(Usage{
 					MessageOrdinal: &o,
 					Model:          msg.Get("model").String(),
 					Input:          int(u.Get("input_tokens").Int()),
 					Output:         int(u.Get("output_tokens").Int()),
-					CacheWrite:     int(u.Get("cache_creation_input_tokens").Int()),
-					CacheRead:      int(u.Get("cache_read_input_tokens").Int()),
-					OccurredAt:     ts,
-					DedupKey:       msg.Get("id").String(),
+					CacheWrite:     cacheWrite,
+					// cache_creation splits the writes by cache duration. Clamp to the
+					// total so a malformed split can never price more writes than ran.
+					CacheWrite1h: min(cacheWrite, max(0, int(u.Get("cache_creation.ephemeral_1h_input_tokens").Int()))),
+					CacheRead:    int(u.Get("cache_read_input_tokens").Int()),
+					OccurredAt:   ts,
+					DedupKey:     msg.Get("id").String(),
 				}, offset)
 			}
 

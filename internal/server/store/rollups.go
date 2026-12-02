@@ -27,7 +27,8 @@ import (
 // like a reducer or scoring change (the reparse it forces is what re-derives the corpus).
 
 // sessionUsageDailyDerive folds one session's usage_events into per-(UTC day, model, price
-// tier) sums: the four token classes and the summed estimated cost. The tier
+// tier) sums: the four token classes, the 1-hour share of the cache writes, and the
+// summed estimated cost. The tier
 // (usage_events.long_context, migration 0061) is a grouping key because the cache-savings
 // trend prices each tier at its own rate and a summed row cannot be re-classified; every
 // other consumer sums across it.
@@ -36,7 +37,7 @@ import (
 // ledger reconciliation counts the NULL-day rows as exactly the undated usage.
 const sessionUsageDailyDerive = `
 INSERT INTO session_usage_daily
-  (session_id, day, model, long_context, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_usd)
+  (session_id, day, model, long_context, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cache_write_1h_tokens, cost_usd)
 SELECT ue.session_id,
        (ue.occurred_at AT TIME ZONE 'UTC')::date,
        ue.model,
@@ -45,6 +46,7 @@ SELECT ue.session_id,
        coalesce(sum(ue.output_tokens), 0),
        coalesce(sum(ue.cache_read_tokens), 0),
        coalesce(sum(ue.cache_write_tokens), 0),
+       coalesce(sum(ue.cache_write_1h_tokens), 0),
        coalesce(sum(ue.cost_usd), 0)
   FROM usage_events ue
  WHERE ue.session_id = $1

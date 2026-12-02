@@ -179,7 +179,7 @@ func toProjectionDelta(p parser.Delta) store.ProjectionDelta {
 	}
 
 	for _, u := range p.Usage {
-		cost, known := pricing.Cost(u.Model, u.OccurredAt, u.Input, u.Output, u.CacheWrite, u.CacheRead, u.Reasoning)
+		cost, known := pricing.Cost(u.Model, u.OccurredAt, u.Input, u.Output, u.CacheWrite, u.CacheWrite1h, u.CacheRead, u.Reasoning)
 		costSource := store.CostSourceUnknown
 		if known {
 			costSource = store.CostSourceRateTable
@@ -194,6 +194,7 @@ func toProjectionDelta(p parser.Delta) store.ProjectionDelta {
 			Input:           u.Input,
 			Output:          u.Output,
 			CacheWrite:      u.CacheWrite,
+			CacheWrite1h:    u.CacheWrite1h,
 			CacheRead:       u.CacheRead,
 			Reasoning:       u.Reasoning,
 			CostUSD:         cost,

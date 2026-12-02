@@ -2,6 +2,7 @@ package pricing
 
 import (
 	"math"
+	"strings"
 	"testing"
 	"time"
 )
@@ -214,14 +215,14 @@ func TestGPT6AstraCost(t *testing.T) {
 	} {
 		t.Run(tt.model, func(t *testing.T) {
 			// Codex includes reasoning in output; qualified providers report it separately.
-			got, known := Cost(tt.model, anytime, 1000, 2000, 4000, 3000, 500)
+			got, known := Cost(tt.model, anytime, 1000, 2000, 4000, 0, 3000, 500)
 			if !known || math.Abs(got-tt.want) > 1e-9 {
 				t.Errorf("cost = %v (known=%v), want %v", got, known, tt.want)
 			}
 			if !ModelNamePublic(tt.model) {
 				t.Error("released Astra model should be public")
 			}
-			if got := CacheSavings(tt.model, anytime, false, 3000, 4000); math.Abs(got-0.017) > 1e-9 {
+			if got := CacheSavings(tt.model, anytime, false, 3000, 4000, 0); math.Abs(got-0.017) > 1e-9 {
 				t.Errorf("cache savings = %v, want 0.017", got)
 			}
 		})
@@ -328,20 +329,20 @@ func TestNewModelRates(t *testing.T) {
 		{"grok-4.3", 0.00685},
 		{"zai/glm-5", 0.008},
 	} {
-		got, known := Cost(tt.model, anytime, 1000, 2000, 3000, 3000, 0)
+		got, known := Cost(tt.model, anytime, 1000, 2000, 3000, 0, 3000, 0)
 		if !known || math.Abs(got-tt.want) > 1e-9 {
 			t.Errorf("%s cost = %v (known=%v), want %v", tt.model, got, known, tt.want)
 		}
 	}
 	// Direct OpenAI providers can report reasoning separately; Codex includes it
 	// in output and must not add a second reasoning charge.
-	if got, known := Cost("openai/gpt-6-sol", anytime, 1000, 2000, 3000, 3000, 500); !known || math.Abs(got-0.0351) > 1e-9 {
+	if got, known := Cost("openai/gpt-6-sol", anytime, 1000, 2000, 3000, 0, 3000, 500); !known || math.Abs(got-0.0351) > 1e-9 {
 		t.Errorf("qualified GPT-6 Sol cost = %v (known=%v), want 0.0351", got, known)
 	}
-	if got, known := Cost("openai/gpt-6.1-sol", anytime, 1000, 2000, 3000, 3000, 500); !known || math.Abs(got-0.0348) > 1e-9 {
+	if got, known := Cost("openai/gpt-6.1-sol", anytime, 1000, 2000, 3000, 0, 3000, 500); !known || math.Abs(got-0.0348) > 1e-9 {
 		t.Errorf("qualified GPT-6.1 Sol cost = %v (known=%v), want 0.0348", got, known)
 	}
-	if got, known := Cost("openai/gpt-6.2-astra", anytime, 1000, 2000, 3000, 3000, 500); !known || math.Abs(got-0.1392) > 1e-9 {
+	if got, known := Cost("openai/gpt-6.2-astra", anytime, 1000, 2000, 3000, 0, 3000, 500); !known || math.Abs(got-0.1392) > 1e-9 {
 		t.Errorf("qualified GPT-6.2 Astra cost = %v (known=%v), want 0.1392", got, known)
 	}
 }
@@ -467,7 +468,7 @@ func TestDirectProviderFallback(t *testing.T) {
 	}
 	// The fallback carries the long-context tier: a 300K-token prompt on
 	// openai/gpt-5.5 pays 2x input and 1.5x output, reasoning at the long output rate.
-	if got, ok := Cost("openai/gpt-5.5", anytime, 300_000, 1_000, 0, 0, 1_000); !ok || math.Abs(got-(3+0.045+0.045)) > 1e-9 {
+	if got, ok := Cost("openai/gpt-5.5", anytime, 300_000, 1_000, 0, 0, 0, 1_000); !ok || math.Abs(got-(3+0.045+0.045)) > 1e-9 {
 		t.Errorf("long openai/gpt-5.5 cost = %v (ok=%v), want 3.09", got, ok)
 	}
 	if !ModelNamePublic("openai/gpt-5.5") {
@@ -608,26 +609,83 @@ func TestModelNamePublicIsExactAndFailClosed(t *testing.T) {
 
 func TestCost(t *testing.T) {
 	// 1M input + 1M output on Sonnet 4.0 (dated ID) at 3 + 15 per million.
-	cost, known := Cost("claude-sonnet-4-20250514", anytime, 1_000_000, 1_000_000, 0, 0, 0)
+	cost, known := Cost("claude-sonnet-4-20250514", anytime, 1_000_000, 1_000_000, 0, 0, 0, 0)
 	if !known || math.Abs(cost-18.0) > 1e-9 {
 		t.Errorf("cost = %v, want 18", cost)
 	}
 
 	// All four token classes contribute.
-	cost, known = Cost("claude-sonnet-4-5", anytime, 1_000_000, 0, 1_000_000, 1_000_000, 0)
+	cost, known = Cost("claude-sonnet-4-5", anytime, 1_000_000, 0, 1_000_000, 0, 1_000_000, 0)
 	want := 3.0 + 3.75 + 0.30
 	if !known || math.Abs(cost-want) > 1e-9 {
 		t.Errorf("cost = %v, want %v", cost, want)
 	}
 
-	if got, known := Cost("mystery-model", anytime, 100, 100, 0, 0, 0); known || got != 0 {
+	if got, known := Cost("mystery-model", anytime, 100, 100, 0, 0, 0, 0); known || got != 0 {
 		t.Errorf("unknown model cost = %v (known=%v), want 0 and false", got, known)
 	}
 
 	// OpenCode records reasoning apart from output and bills both at the model's
 	// output rate. One million of each on the Zen Grok route costs $12 total.
-	if got, known := Cost("opencode/grok-4.6", anytime, 0, 1_000_000, 0, 0, 1_000_000); !known || got != 12 {
+	if got, known := Cost("opencode/grok-4.6", anytime, 0, 1_000_000, 0, 0, 0, 1_000_000); !known || got != 12 {
 		t.Errorf("OpenCode output plus reasoning cost = %v, want 12", got)
+	}
+}
+
+// TestAnthropicOneHourCacheWrite pins Anthropic's published 1-hour cache-write
+// rate, 2x base input on every model and tier, against the 5-minute write's 1.25x.
+// It covers the undisclosed list too: those rates price real sessions all the same.
+func TestAnthropicOneHourCacheWrite(t *testing.T) {
+	check := func(model string, r Rate) {
+		t.Helper()
+		if math.Abs(r.CacheWrite1h-2*r.Input) > 1e-9 {
+			t.Errorf("%s: CacheWrite1h = %v, want 2x input %v", model, r.CacheWrite1h, 2*r.Input)
+		}
+		if math.Abs(r.CacheWrite-1.25*r.Input) > 1e-9 {
+			t.Errorf("%s: CacheWrite = %v, want 1.25x input %v", model, r.CacheWrite, 1.25*r.Input)
+		}
+	}
+	n := 0
+	for _, rates := range []map[string][]DatedRate{table, undisclosedRates} {
+		for model, windows := range rates {
+			if !strings.HasPrefix(model, "claude-") {
+				continue
+			}
+			for _, w := range windows {
+				check(model, w.Rate)
+				if w.Long != nil {
+					check(model+" (long)", w.Long.Rate)
+				}
+			}
+			n++
+		}
+	}
+	if n == 0 {
+		t.Fatal("no Claude models in the table")
+	}
+}
+
+// TestCostCacheWriteDurations prices the 1-hour share of the cache writes at the
+// 1-hour rate and the rest at CacheWrite, in both Cost and CacheSavings, and
+// falls back to CacheWrite for a rate that publishes no 1-hour write.
+func TestCostCacheWriteDurations(t *testing.T) {
+	// Opus 5.5: input 4, 5-minute write 5, 1-hour write 8 per million.
+	// 1M writes of which 600k are 1-hour: 0.4*5 + 0.6*8 = 6.8.
+	if got, ok := Cost("claude-opus-5-5", anytime, 0, 0, 1_000_000, 600_000, 0, 0); !ok || math.Abs(got-6.8) > 1e-9 {
+		t.Errorf("Opus 5.5 mixed write cost = %v, want 6.8", got)
+	}
+	// Savings: the 5-minute share costs 1 over input per million, the 1-hour share 4.
+	if got := CacheSavings("claude-opus-5-5", anytime, false, 0, 1_000_000, 600_000); math.Abs(got-(-0.4-2.4)) > 1e-9 {
+		t.Errorf("Opus 5.5 mixed write saving = %v, want -2.8", got)
+	}
+	// Haiku 5.5's long tier carries its own 1-hour rate ($1, 2x the $0.50 input).
+	if got, ok := Cost("claude-haiku-5-5", anytime, 0, 0, 200_000, 200_000, 0, 0); !ok || math.Abs(got-0.2) > 1e-9 {
+		t.Errorf("Haiku 5.5 long-tier 1-hour write cost = %v, want 0.2", got)
+	}
+	// A rate without a 1-hour write prices any 1-hour share at CacheWrite.
+	// 100k writes stay under the 272K long-context cutoff: 0.1 * 2.5.
+	if got, ok := Cost("gpt-6-sol", anytime, 0, 0, 100_000, 100_000, 0, 0); !ok || math.Abs(got-0.25) > 1e-9 {
+		t.Errorf("gpt-6-sol 1-hour write cost = %v, want 0.25 at the default write rate", got)
 	}
 }
 
@@ -636,18 +694,18 @@ func TestCostSelectsDatedWindow(t *testing.T) {
 	// the 2026-08-21 reprice and at the reduced rate from the boundary on. The prompt
 	// volume stays under the long-context threshold so the test pins the dated window,
 	// not the tier (TestCostLongContextOnlyAfterReprice covers their interaction).
-	launch, _ := Cost("gpt-5.6-sol", time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), 100_000, 100_000, 0, 0, 0)
+	launch, _ := Cost("gpt-5.6-sol", time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), 100_000, 100_000, 0, 0, 0, 0)
 	if math.Abs(launch-3.50) > 1e-9 {
 		t.Errorf("launch cost = %v, want 3.50 (0.5 + 3)", launch)
 	}
-	reduced, _ := Cost("gpt-5.6-sol", gpt56SolReprice, 100_000, 100_000, 0, 0, 0)
+	reduced, _ := Cost("gpt-5.6-sol", gpt56SolReprice, 100_000, 100_000, 0, 0, 0, 0)
 	if math.Abs(reduced-2.40) > 1e-9 {
 		t.Errorf("reduced cost = %v, want 2.40 (0.4 + 2)", reduced)
 	}
 }
 
 func TestCostIsArchitectureStable(t *testing.T) {
-	got, _ := Cost("claude-sonnet-4-20250514", anytime, 1500, 120, 0, 6000, 0)
+	got, _ := Cost("claude-sonnet-4-20250514", anytime, 1500, 120, 0, 0, 6000, 0)
 	if got != 0.0081 {
 		t.Errorf("cost = %.18f, want exact rounded value %.18f", got, 0.0081)
 	}
@@ -675,7 +733,7 @@ func TestCacheSavings(t *testing.T) {
 		{"unknown model", "secret-model", 1_000_000, 0, 0},
 	}
 	for _, c := range cases {
-		saving := CacheSavings(c.model, anytime, false, c.read, c.write)
+		saving := CacheSavings(c.model, anytime, false, c.read, c.write, 0)
 		if math.Abs(saving-c.wantSaving) > 1e-9 {
 			t.Errorf("%s: saving = %v, want %v", c.name, saving, c.wantSaving)
 		}
@@ -685,11 +743,11 @@ func TestCacheSavings(t *testing.T) {
 func TestCacheSavingsSelectsDatedWindow(t *testing.T) {
 	// GPT-5.6 Sol at launch (Input 5, CacheRead 0.50): 1M read saves 1 * (5 - 0.50) = 4.50.
 	// After the reprice (Input 4, CacheRead 0.40): 1M read saves 1 * (4 - 0.40) = 3.60.
-	launch := CacheSavings("gpt-5.6-sol", time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), false, 1_000_000, 0)
+	launch := CacheSavings("gpt-5.6-sol", time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), false, 1_000_000, 0, 0)
 	if math.Abs(launch-4.50) > 1e-9 {
 		t.Errorf("launch saving = %v, want 4.50", launch)
 	}
-	reduced := CacheSavings("gpt-5.6-sol", gpt56SolReprice, false, 1_000_000, 0)
+	reduced := CacheSavings("gpt-5.6-sol", gpt56SolReprice, false, 1_000_000, 0, 0)
 	if math.Abs(reduced-3.60) > 1e-9 {
 		t.Errorf("reduced saving = %v, want 3.60", reduced)
 	}
@@ -788,18 +846,18 @@ func TestCostHaikuLongContext(t *testing.T) {
 	// Claude Haiku 5.5: up to 100,000 prompt tokens $0.10/$0.50 (write $0.125, read
 	// $0.01); over it $0.50/$2.50 (write $0.625, read $0.05) for the whole request.
 	at := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
-	short, ok := Cost("claude-haiku-5-5", at, 50_000, 2_000, 10_000, 40_000, 0)
+	short, ok := Cost("claude-haiku-5-5", at, 50_000, 2_000, 10_000, 0, 40_000, 0)
 	if !ok {
 		t.Fatal("claude-haiku-5-5 should be priced")
 	}
 	if want := 50_000/1e6*0.10 + 2_000/1e6*0.50 + 10_000/1e6*0.125 + 40_000/1e6*0.01; math.Abs(short-want) > 1e-9 {
 		t.Errorf("100,000-prompt cost = %v, want short-tier %v", short, want)
 	}
-	long, _ := Cost("claude-haiku-5-5", at, 50_001, 2_000, 10_000, 40_000, 0)
+	long, _ := Cost("claude-haiku-5-5", at, 50_001, 2_000, 10_000, 0, 40_000, 0)
 	if want := 50_001/1e6*0.50 + 2_000/1e6*2.50 + 10_000/1e6*0.625 + 40_000/1e6*0.05; math.Abs(long-want) > 1e-9 {
 		t.Errorf("100,001-prompt cost = %v, want long-tier %v", long, want)
 	}
-	if got := CacheSavings("claude-haiku-5-5", at, true, 1_000_000, 0); math.Abs(got-0.45) > 1e-9 {
+	if got := CacheSavings("claude-haiku-5-5", at, true, 1_000_000, 0, 0); math.Abs(got-0.45) > 1e-9 {
 		t.Errorf("long read saving = %v, want 0.45 (0.50 - 0.05)", got)
 	}
 }
@@ -809,26 +867,26 @@ func TestCostLongContextBoundary(t *testing.T) {
 	// long $8/$30 write $10 read $0.80, applied to the FULL request. 272,000 total
 	// prompt tokens prices short; 272,001 prices long. The cost doubles on one token.
 	at := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
-	short, ok := Cost("gpt-5.6-sol", at, 272_000, 1_000, 0, 0, 0)
+	short, ok := Cost("gpt-5.6-sol", at, 272_000, 1_000, 0, 0, 0, 0)
 	if !ok {
 		t.Fatal("gpt-5.6-sol should be priced")
 	}
 	if want := 272_000/1e6*4 + 1_000/1e6*20; math.Abs(short-want) > 1e-9 {
 		t.Errorf("272000-prompt cost = %v, want short-tier %v", short, want)
 	}
-	long, _ := Cost("gpt-5.6-sol", at, 272_001, 1_000, 0, 0, 0)
+	long, _ := Cost("gpt-5.6-sol", at, 272_001, 1_000, 0, 0, 0, 0)
 	if want := 272_001/1e6*8 + 1_000/1e6*30; math.Abs(long-want) > 1e-9 {
 		t.Errorf("272001-prompt cost = %v, want long-tier %v", long, want)
 	}
 
 	// Every token class takes the tier rate, not just uncached input: cache reads
 	// and cache writes cross the line too and price at the long cached/write rates.
-	mixed, _ := Cost("gpt-5.6-sol", at, 100_000, 1_000, 72_001, 100_000, 0)
+	mixed, _ := Cost("gpt-5.6-sol", at, 100_000, 1_000, 72_001, 0, 100_000, 0)
 	if want := 100_000/1e6*8 + 1_000/1e6*30 + 72_001/1e6*10 + 100_000/1e6*0.80; math.Abs(mixed-want) > 1e-9 {
 		t.Errorf("mixed long-tier cost = %v, want %v (long input/output/write/read)", mixed, want)
 	}
 	// The same split one token shorter stays entirely short.
-	mixedShort, _ := Cost("gpt-5.6-sol", at, 100_000, 1_000, 72_000, 100_000, 0)
+	mixedShort, _ := Cost("gpt-5.6-sol", at, 100_000, 1_000, 72_000, 0, 100_000, 0)
 	if want := 100_000/1e6*4 + 1_000/1e6*20 + 72_000/1e6*5 + 100_000/1e6*0.40; math.Abs(mixedShort-want) > 1e-9 {
 		t.Errorf("mixed short-tier cost = %v, want %v (short input/output/write/read)", mixedShort, want)
 	}
@@ -854,7 +912,7 @@ func TestCostLongContextAllGPT56Models(t *testing.T) {
 	for _, c := range cases {
 		// 300k prompt tokens: 100k uncached, 120k cached reads, 80k writes, plus
 		// 10k output, all over the line.
-		got, ok := Cost(c.model, at, 100_000, 10_000, 80_000, 120_000, 0)
+		got, ok := Cost(c.model, at, 100_000, 10_000, 80_000, 0, 120_000, 0)
 		if !ok {
 			t.Errorf("%s should be priced", c.model)
 			continue
@@ -899,7 +957,7 @@ func TestCostLongContextOpenAIFromLaunch(t *testing.T) {
 		if c.write > 0 {
 			input, write = 50_000, 50_000
 		}
-		got, ok := Cost(c.model, at, input, 10_000, write, read, 0)
+		got, ok := Cost(c.model, at, input, 10_000, write, 0, read, 0)
 		if !ok {
 			t.Errorf("%s should be priced", c.model)
 			continue
@@ -915,7 +973,7 @@ func TestCostLongContextQualifiedReasoning(t *testing.T) {
 	// The qualified openai/ routes bill reasoning at the output rate, so the long
 	// tier prices reasoning at the LONG output rate too.
 	at := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
-	got, ok := Cost("openai/gpt-5.6-sol", at, 300_000, 0, 0, 0, 10_000)
+	got, ok := Cost("openai/gpt-5.6-sol", at, 300_000, 0, 0, 0, 0, 10_000)
 	if !ok {
 		t.Fatal("openai/gpt-5.6-sol should be priced")
 	}
@@ -929,7 +987,7 @@ func TestCostLongContextOnlyAfterReprice(t *testing.T) {
 	// the launch window prices at the launch short rate (5/30 write 6.25 read
 	// 0.50): the launch windows carry no Long rate.
 	launch := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
-	got, ok := Cost("gpt-5.6-sol", launch, 300_000, 1_000, 0, 0, 0)
+	got, ok := Cost("gpt-5.6-sol", launch, 300_000, 1_000, 0, 0, 0, 0)
 	if !ok {
 		t.Fatal("gpt-5.6-sol should be priced")
 	}
@@ -937,7 +995,7 @@ func TestCostLongContextOnlyAfterReprice(t *testing.T) {
 		t.Errorf("launch-window long-prompt cost = %v, want launch short rate %v", got, want)
 	}
 	// Terra and Luna likewise keep their pre-reprice rates before 2026-07-30.
-	got, _ = Cost("gpt-5.6-terra", time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), 300_000, 0, 0, 0, 0)
+	got, _ = Cost("gpt-5.6-terra", time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), 300_000, 0, 0, 0, 0, 0)
 	if want := 300_000 / 1e6 * 2.50; math.Abs(got-want) > 1e-9 {
 		t.Errorf("terra launch-window long-prompt cost = %v, want %v", got, want)
 	}
@@ -965,23 +1023,23 @@ func TestCacheSavingsLongContext(t *testing.T) {
 	// event's saves 8 - 0.80 = 7.20/M. Writes flip sign in both tiers: the write
 	// premium is input-minus-write (4 - 5 = -1 short, 8 - 10 = -2 long).
 	at := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
-	if got := CacheSavings("gpt-5.6-sol", at, false, 1_000_000, 0); math.Abs(got-3.60) > 1e-9 {
+	if got := CacheSavings("gpt-5.6-sol", at, false, 1_000_000, 0, 0); math.Abs(got-3.60) > 1e-9 {
 		t.Errorf("short read saving = %v, want 3.60", got)
 	}
-	if got := CacheSavings("gpt-5.6-sol", at, true, 1_000_000, 0); math.Abs(got-7.20) > 1e-9 {
+	if got := CacheSavings("gpt-5.6-sol", at, true, 1_000_000, 0, 0); math.Abs(got-7.20) > 1e-9 {
 		t.Errorf("long read saving = %v, want 7.20", got)
 	}
-	if got := CacheSavings("gpt-5.6-sol", at, false, 0, 1_000_000); math.Abs(got-(-1.00)) > 1e-9 {
+	if got := CacheSavings("gpt-5.6-sol", at, false, 0, 1_000_000, 0); math.Abs(got-(-1.00)) > 1e-9 {
 		t.Errorf("short write saving = %v, want -1.00", got)
 	}
-	if got := CacheSavings("gpt-5.6-sol", at, true, 0, 1_000_000); math.Abs(got-(-2.00)) > 1e-9 {
+	if got := CacheSavings("gpt-5.6-sol", at, true, 0, 1_000_000, 0); math.Abs(got-(-2.00)) > 1e-9 {
 		t.Errorf("long write saving = %v, want -2.00", got)
 	}
 	// The flag does not invent a tier where the window has none: launch Sol prices
 	// the same either way.
 	launch := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
-	short := CacheSavings("gpt-5.6-sol", launch, false, 1_000_000, 0)
-	long := CacheSavings("gpt-5.6-sol", launch, true, 1_000_000, 0)
+	short := CacheSavings("gpt-5.6-sol", launch, false, 1_000_000, 0, 0)
+	long := CacheSavings("gpt-5.6-sol", launch, true, 1_000_000, 0, 0)
 	if short != long {
 		t.Errorf("launch savings differ by tier: short %v long %v, want equal (no launch tier)", short, long)
 	}

@@ -43,6 +43,7 @@ import (
 type usageRow struct {
 	Model           string
 	In, Out, CR, CW int64
+	CW1h            int64 // the 1-hour share of CW
 	At              time.Time
 	Cost            float64
 	DedupKey        string
@@ -77,6 +78,7 @@ func ingestSession(t *testing.T, st *store.Store, userID, projectID int64, agent
 			Output:          int(u.Out),
 			CacheRead:       int(u.CR),
 			CacheWrite:      int(u.CW),
+			CacheWrite1h:    int(u.CW1h),
 			CostUSD:         u.Cost,
 			CostSource:      store.CostSourceRateTable,
 			ModelNamePublic: true,
@@ -409,7 +411,7 @@ func TestCacheSavingsRollupMatchesRecomputeAcrossDatedWindow(t *testing.T) {
 }
 
 // TestCacheSavingsReconcileAcrossBasesOnMixedTierDay pins every cache-savings base against
-// the others on a day that mixes price tiers. One session holds, on one UTC day, a short and
+// the others on a day that mixes price tiers and cache-write durations. One session holds, on one UTC day, a short and
 // a long GPT-5.6 Sol request (cutoff over 272k) and a short and a long Claude Haiku 5.5
 // request (cutoff over 100k), each pair sized one token either side of its cutoff. Four
 // figures price that day:
@@ -456,11 +458,17 @@ func TestCacheSavingsReconcileAcrossBasesOnMixedTierDay(t *testing.T) {
 		{Model: "claude-haiku-5-5", In: 20_000, Out: 1_000, CR: 80_000, At: day.Add(2 * time.Hour), DedupKey: "haiku_short", SourceOffset: 30},
 		// One token over: 100,001, long. Reads save 0.08M * (0.50 - 0.05) = 0.036.
 		{Model: "claude-haiku-5-5", In: 20_001, Out: 1_000, CR: 80_000, At: day.Add(3 * time.Hour), DedupKey: "haiku_long", SourceOffset: 40},
+		// Opus 5.5 cache writes split by duration: 400k at the 5-minute rate ($5,
+		// $1 over the $4 input) and 600k at the 1-hour rate ($8, $4 over). The
+		// writes cost 0.4 + 2.4 = 2.8 more than plain input. Pricing the summed
+		// writes at one rate, the failure a rollup without the split would have,
+		// gives -1.0 (all 5-minute) or -4.0 (all 1-hour).
+		{Model: "claude-opus-5-5", In: 10, Out: 1_000, CW: 1_000_000, CW1h: 600_000, At: day.Add(4 * time.Hour), DedupKey: "opus_split", SourceOffset: 50},
 	}
-	want := pricing.CacheSavings("gpt-5.6-sol", day, false, 100_000, 0) +
-		pricing.CacheSavings("gpt-5.6-sol", day, true, 100_000, 0) +
-		0.0072 + 0.036
-	if solShort, solLong := pricing.CacheSavings("gpt-5.6-sol", day, false, 1, 0), pricing.CacheSavings("gpt-5.6-sol", day, true, 1, 0); solShort <= 0 || solLong <= solShort {
+	want := pricing.CacheSavings("gpt-5.6-sol", day, false, 100_000, 0, 0) +
+		pricing.CacheSavings("gpt-5.6-sol", day, true, 100_000, 0, 0) +
+		0.0072 + 0.036 - 2.8
+	if solShort, solLong := pricing.CacheSavings("gpt-5.6-sol", day, false, 1, 0, 0), pricing.CacheSavings("gpt-5.6-sol", day, true, 1, 0, 0); solShort <= 0 || solLong <= solShort {
 		t.Fatalf("Sol cache-read savings per token on %s: short %v, long %v; want a positive short rate below the long one", day, solShort, solLong)
 	}
 
@@ -489,7 +497,7 @@ func TestCacheSavingsReconcileAcrossBasesOnMixedTierDay(t *testing.T) {
 			"rollup trend (usage_daily)":                      ins.Trends.Economics.TotalCacheSavings,
 		} {
 			if math.Abs(got-want) > 1e-9 {
-				t.Errorf("%s: %s = %v, want %v (each tier priced at its own rate)", when, name, got, want)
+				t.Errorf("%s: %s = %v, want %v (each tier and write duration priced at its own rate)", when, name, got, want)
 			}
 		}
 
@@ -500,8 +508,8 @@ func TestCacheSavingsReconcileAcrossBasesOnMixedTierDay(t *testing.T) {
 			   FROM session_usage_daily WHERE session_id = $1`, id).Scan(&rows, &longRows); err != nil {
 			t.Fatalf("%s: count rollup rows: %v", when, err)
 		}
-		if rows != 4 || longRows != 2 {
-			t.Errorf("%s: session_usage_daily rows = %d (%d long), want 4 (2 long): one per model and tier", when, rows, longRows)
+		if rows != 5 || longRows != 2 {
+			t.Errorf("%s: session_usage_daily rows = %d (%d long), want 5 (2 long): one per model and tier", when, rows, longRows)
 		}
 	}
 

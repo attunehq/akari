@@ -208,6 +208,18 @@ staying exact on a day that mixes short and long requests. A pricing-table chang
 that moves a cutoff is a reprice like any other: bump `parse.Epoch` and the
 rebuild re-stamps every event.
 
+## Cache-write durations
+
+Anthropic prices a cache write by how long it keeps the prefix: 1.25x input for
+the 5-minute cache, 2x for the 1-hour cache, which Claude Code requests. The
+Claude reducer reads the split from each request's `usage.cache_creation` and
+the rebuild stores the 1-hour share as `usage_events.cache_write_1h_tokens`, a
+subset of `cache_write_tokens` (which stays the total, so token counts are
+unchanged). `session_usage_daily` sums it beside the total. Like the price tier,
+a summed write count cannot recover the split, so the cache-savings reads sum
+both columns and price each share at its own rate. Every other agent, and every
+provider row, carries 0: their logs record one write total.
+
 ## Whole-day windows on the daily rollup
 
 `session_usage_daily` is day-grained, so the Insights reads over it window in
