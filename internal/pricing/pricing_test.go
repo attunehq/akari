@@ -383,6 +383,37 @@ func TestGLM53FlashPromotion(t *testing.T) {
 	}
 }
 
+func TestCyberModelsAndGLM54(t *testing.T) {
+	cases := []struct {
+		model                      string
+		input, output, write, read float64
+	}{
+		{"gpt-6-cyber", 20, 100, 25, 2},
+		{"openai-codex/gpt-6-cyber", 20, 100, 25, 2},
+		{"openai/gpt-6-cyber", 20, 100, 25, 2},
+		{"gpt-5.6-cyber", 12.50, 75, 15.625, 1.25},
+		{"openai/gpt-5.6-cyber", 12.50, 75, 15.625, 1.25},
+		{"gpt-5.5-cyber-preview", 12.50, 75, 0, 1.25},
+		{"zai/glm-5.4", 1.40, 4.40, 0, 0.26},
+	}
+	for _, c := range cases {
+		r, ok := RateAt(c.model, anytime)
+		if !ok || r.Input != c.input || r.Output != c.output || r.CacheWrite != c.write || r.CacheRead != c.read {
+			t.Errorf("%s rate = %+v (ok=%v), want in %v out %v write %v read %v", c.model, r, ok, c.input, c.output, c.write, c.read)
+		}
+	}
+	// GPT-6 Cyber's long tier: $40/$150, $4 cached, doubled write.
+	long, ok := RateAtTier("gpt-6-cyber", anytime, true)
+	if !ok || long.Input != 40 || long.Output != 150 || long.CacheRead != 4 || long.CacheWrite != 50 {
+		t.Errorf("gpt-6-cyber long rate = %+v (ok=%v)", long, ok)
+	}
+	// GPT-5.6 Cyber caps input at 272K, so it has no long tier to apply.
+	flat, _ := RateAtTier("gpt-5.6-cyber", anytime, true)
+	if flat.Input != 12.50 {
+		t.Errorf("gpt-5.6-cyber long rate = %+v, want its flat rate", flat)
+	}
+}
+
 func TestGLM53FlashX(t *testing.T) {
 	for _, model := range []string{"zai/glm-5.3-flashx", "openrouter/z-ai/glm-5.3-flashx"} {
 		r, ok := RateAt(model, anytime)
@@ -520,7 +551,8 @@ func TestUnlistedModelsAreUnknown(t *testing.T) {
 		"gpt-6-astra-pro", "gpt-6-astra-secret-eap",
 		"gpt-6.1", "gpt-6.1-luna", "gpt-6.1-astra", // 6.1 shipped only Sol and Terra
 		"gpt-6.2", "gpt-6.2-luna", "gpt-6.2-terra", // 6.2 shipped only Astra and Sol
-		"gpt-6.2-astra-law", "gpt-6-cyber", // specialized models stay unpriced
+		"gpt-6.2-astra-law", "gpt-6-rosalind", "gpt-6.1-sol-healthcare", // domain models stay unpriced
+		"gpt-6.2-cyber", "gpt-5.6-cyber-preview", // cyber IDs OpenAI has not published
 		"opencode/gpt-6-astra", "openrouter/openai/gpt-6-astra",
 		"gpt-5.4-turbo", "gpt-5.5-ultra", // same-version variants we never priced
 		"gpt-5.6-mini", "gpt-5.6-nano", // GPT-5.6's real tiers are sol/terra/luna, not mini/nano
@@ -528,7 +560,8 @@ func TestUnlistedModelsAreUnknown(t *testing.T) {
 		"gpt-5.1-chat-latest", "gpt-5.2-chat-latest", // ChatGPT aliases, not Codex models
 		"grok-build", "grok-build-0.2", "openrouter/x-ai/grok-build-0.1",
 		"grok-4.7-latest", "grok-4.20", "grok-4.20-reasoning", // moving aliases and dateless 4.20 names
-		"zai/glm-4.7-flash", "zai/glm-4.5-flash", "zai/glm-5.4", // free tiers, and a model with no published price
+		"zai/glm-4.7-flash", "zai/glm-4.5-flash", // free tiers
+		"openrouter/z-ai/glm-5.4", "opencode-go/glm-5.4", // routers do not inherit Z.AI's direct rate
 		"openrouter/z-ai/glm-5.1", "opencode/glm-5", // routers do not inherit Z.AI's direct rate
 	} {
 		if r, ok := RateAt(model, anytime); ok {

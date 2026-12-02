@@ -478,4 +478,10 @@ package parse
 // launch rate again, with the 272K long-context tier. Rebuild existing sessions
 // so usage since the boundary stops pricing at the promotional rate. Golden
 // fixtures predate the boundary and are unchanged.
-const Epoch = 44
+//
+// Epoch 44 -> 45: price OpenAI's security-research models (gpt-6-cyber,
+// gpt-5.6-cyber, gpt-5.5-cyber-preview) and Z.AI's GLM-5.4 at their published
+// rates. Sessions on them were priced at zero. Rebuild existing sessions to
+// replace unknown costs and recompute cache savings. Golden fixtures use none of
+// these models and are unchanged.
+const Epoch = 45

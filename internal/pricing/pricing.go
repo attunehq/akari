@@ -221,6 +221,15 @@ var table = map[string][]DatedRate{
 	"openai/gpt-6.1-terra": {{Rate: Rate{Input: 1, Output: 5, Reasoning: 5, CacheWrite: 1.25, CacheRead: 0.05}, Long: over(openaiLong, Rate{Input: 2, Output: 7.50, Reasoning: 7.50, CacheWrite: 2.50, CacheRead: 0.10})}},
 	"openai/gpt-6.2-astra": {{Rate: Rate{Input: 8, Output: 40, Reasoning: 40, CacheWrite: 10, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 16, Output: 60, Reasoning: 60, CacheWrite: 20, CacheRead: 0.80})}},
 	"openai/gpt-6.2-sol":   {{Rate: Rate{Input: 2, Output: 10, Reasoning: 10, CacheWrite: 2.50, CacheRead: 0.10}, Long: over(openaiLong, Rate{Input: 4, Output: 15, Reasoning: 15, CacheWrite: 5, CacheRead: 0.20})}},
+	// GPT-6 Cyber, OpenAI's security-research model for approved (Daybreak Red)
+	// organizations, which Codex can select like any Responses model. $20/$100 with
+	// $2 cached input and a $25 30-minute cache write; over openaiLong, $40/$150
+	// with $4 cached input. OpenAI lists no long-context write rate, so the tier
+	// doubles the write like every other GPT-6 model's. The law, healthcare, and
+	// Rosalind variants are domain models on open-ended promotional pricing, so
+	// they stay unpriced. Verified 2026-12-02:
+	// https://developers.openai.com/api/docs/models/gpt-6-cyber
+	"gpt-6-cyber": {{Rate: Rate{Input: 20, Output: 100, CacheWrite: 25, CacheRead: 2}, Long: over(openaiLong, Rate{Input: 40, Output: 150, CacheWrite: 50, CacheRead: 4})}},
 
 	// OpenAI GPT-5 family as served through Codex.
 	//
@@ -255,6 +264,12 @@ var table = map[string][]DatedRate{
 		{Rate: Rate{Input: 1, Output: 6, CacheWrite: 1.25, CacheRead: 0.10}},
 		{From: gpt56LunaTerraReprice, Rate: Rate{Input: 0.20, Output: 1.20, CacheWrite: 0.25, CacheRead: 0.02}, Long: over(openaiLong, Rate{Input: 0.40, Output: 1.80, CacheWrite: 0.50, CacheRead: 0.04})},
 	},
+	// GPT-5.6 Cyber, the Daybreak Red security-research model on the GPT-5.6 line:
+	// $12.50/$75 with $1.25 cached input, and cache writes at 1.25x input. Its
+	// maximum input is 272K tokens, so a prompt can never reach the long tier and
+	// it prices flat. Verified 2026-12-02:
+	// https://developers.openai.com/api/docs/models/gpt-5.6-cyber
+	"gpt-5.6-cyber": flat(Rate{Input: 12.50, Output: 75, CacheWrite: 15.625, CacheRead: 1.25}),
 	//
 	// CacheWrite is deliberately left unset (zero) for every OpenAI model before
 	// GPT-5.6, and that is not a missing rate: those models do not bill cache
@@ -274,14 +289,18 @@ var table = map[string][]DatedRate{
 	// GPT-5.5, GPT-5.4, and their -pro tiers price a prompt over openaiLong at 2x
 	// input and cache read and 1.5x output for the whole request, from launch.
 	// Long rates verified 2026-11-25: https://developers.openai.com/api/docs/pricing
-	"gpt-5.5":             {{Rate: Rate{Input: 5, Output: 30, CacheRead: 0.50}, Long: over(openaiLong, Rate{Input: 10, Output: 45, CacheRead: 1})}},
-	"gpt-5.5-pro":         {{Rate: Rate{Input: 30, Output: 180}, Long: over(openaiLong, Rate{Input: 60, Output: 270})}},
-	"gpt-5.4":             {{Rate: Rate{Input: 2.50, Output: 15, CacheRead: 0.25}, Long: over(openaiLong, Rate{Input: 5, Output: 22.50, CacheRead: 0.50})}},
-	"gpt-5.4-mini":        flat(Rate{Input: 0.75, Output: 4.50, CacheRead: 0.075}),
-	"gpt-5.4-nano":        flat(Rate{Input: 0.20, Output: 1.25, CacheRead: 0.02}),
-	"gpt-5.4-pro":         {{Rate: Rate{Input: 30, Output: 180}, Long: over(openaiLong, Rate{Input: 60, Output: 270})}},
-	"gpt-5.3-codex":       flat(Rate{Input: 1.75, Output: 14, CacheRead: 0.175}),
-	"gpt-5.3-codex-spark": flat(Rate{Input: 1.75, Output: 14, CacheRead: 0.175}),
+	"gpt-5.5":     {{Rate: Rate{Input: 5, Output: 30, CacheRead: 0.50}, Long: over(openaiLong, Rate{Input: 10, Output: 45, CacheRead: 1})}},
+	"gpt-5.5-pro": {{Rate: Rate{Input: 30, Output: 180}, Long: over(openaiLong, Rate{Input: 60, Output: 270})}},
+	// GPT-5.5 Cyber Preview, the earlier security-research model, is listed with a
+	// short-context rate only and, like the rest of GPT-5.5, bills no cache write.
+	// Verified 2026-12-02: https://developers.openai.com/api/docs/pricing
+	"gpt-5.5-cyber-preview": flat(Rate{Input: 12.50, Output: 75, CacheRead: 1.25}),
+	"gpt-5.4":               {{Rate: Rate{Input: 2.50, Output: 15, CacheRead: 0.25}, Long: over(openaiLong, Rate{Input: 5, Output: 22.50, CacheRead: 0.50})}},
+	"gpt-5.4-mini":          flat(Rate{Input: 0.75, Output: 4.50, CacheRead: 0.075}),
+	"gpt-5.4-nano":          flat(Rate{Input: 0.20, Output: 1.25, CacheRead: 0.02}),
+	"gpt-5.4-pro":           {{Rate: Rate{Input: 30, Output: 180}, Long: over(openaiLong, Rate{Input: 60, Output: 270})}},
+	"gpt-5.3-codex":         flat(Rate{Input: 1.75, Output: 14, CacheRead: 0.175}),
+	"gpt-5.3-codex-spark":   flat(Rate{Input: 1.75, Output: 14, CacheRead: 0.175}),
 	// GPT-5.2 (Dec 2025) and GPT-5.1 (Nov 2025), the generations between GPT-5
 	// and GPT-5.3-Codex. They are superseded and the -codex variants are shut
 	// down, but sessions recorded on them still need a price. gpt-5.2, gpt-5.1,
@@ -369,6 +388,10 @@ var table = map[string][]DatedRate{
 		{From: glm53FlashSticker, Rate: Rate{Input: 0.15, Output: 0.50, CacheRead: 0.03}},
 	},
 	"zai/glm-5.3-flashx": flat(Rate{Input: 0.37, Output: 1.25, CacheRead: 0.075}),
+	// GLM-5.4 reached Z.AI's API (model name glm-5.4) at GLM-5.3's rate. Verified
+	// 2026-12-02: https://docs.z.ai/guides/overview/pricing and
+	// https://docs.z.ai/guides/llm/glm-5.4
+	"zai/glm-5.4": flat(Rate{Input: 1.40, Output: 4.40, CacheRead: 0.26}),
 	// Z.AI's older text models, still served on its own route. Cache storage is
 	// free, so only cached reads carry a cache rate. The free Flash models
 	// (GLM-4.7-Flash, GLM-4.5-Flash) stay unlisted rather than priced at zero.
