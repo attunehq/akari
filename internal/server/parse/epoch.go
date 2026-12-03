@@ -507,4 +507,14 @@ package parse
 // Epoch 47 -> 48: price OpenCode Zen's Kimi K2.5 and K2.6 (opencode/kimi-k2.5,
 // opencode/kimi-k2.6), which Zen still sells and which priced at zero. Rebuild
 // existing sessions to reprice them. No golden fixture uses either model.
-const Epoch = 48
+//
+// Epoch 48 -> 49: price Anthropic's fast mode. Claude Code records each
+// request's speed (usage.speed, "fast" or "standard"); the Claude reducer now
+// carries it (usage_events.fast_mode, migration 0063), session_usage_daily groups
+// by it, and cost and cache savings price a fast request at its model's fast
+// rate (Fable 5.2, Mythos 5.2, Opus 5.5, Opus 5) for the whole request, cache
+// columns included. Rebuild existing sessions to reprice fast requests and
+// re-derive the daily rollup and cache savings. The golden fixtures record no
+// fast request, so only the new FastMode field (false on every usage row) moves
+// their snapshots.
+const Epoch = 49

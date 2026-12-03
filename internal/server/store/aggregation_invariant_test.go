@@ -44,6 +44,7 @@ type usageRow struct {
 	Model           string
 	In, Out, CR, CW int64
 	CW1h            int64 // the 1-hour share of CW
+	Fast            bool  // the request ran in fast mode
 	At              time.Time
 	Cost            float64
 	DedupKey        string
@@ -85,6 +86,7 @@ func ingestSession(t *testing.T, st *store.Store, userID, projectID int64, agent
 			// The tier the real reducer path stamps (parse.go), so a long-context
 			// row folds into the rollups exactly as it would in production.
 			LongContext:  pricing.IsLongContext(u.Model, u.At, u.In, u.CR, u.CW),
+			FastMode:     u.Fast,
 			OccurredAt:   u.At,
 			DedupKey:     u.DedupKey,
 			SourceOffset: u.SourceOffset,
@@ -411,7 +413,7 @@ func TestCacheSavingsRollupMatchesRecomputeAcrossDatedWindow(t *testing.T) {
 }
 
 // TestCacheSavingsReconcileAcrossBasesOnMixedTierDay pins every cache-savings base against
-// the others on a day that mixes price tiers and cache-write durations. One session holds, on one UTC day, a short and
+// the others on a day that mixes price tiers, cache-write durations, and fast mode. One session holds, on one UTC day, a short and
 // a long GPT-5.6 Sol request (cutoff over 272k) and a short and a long Claude Haiku 5.5
 // request (cutoff over 100k), each pair sized one token either side of its cutoff. Four
 // figures price that day:
@@ -464,11 +466,16 @@ func TestCacheSavingsReconcileAcrossBasesOnMixedTierDay(t *testing.T) {
 		// writes at one rate, the failure a rollup without the split would have,
 		// gives -1.0 (all 5-minute) or -4.0 (all 1-hour).
 		{Model: "claude-opus-5-5", In: 10, Out: 1_000, CW: 1_000_000, CW1h: 600_000, At: day.Add(4 * time.Hour), DedupKey: "opus_split", SourceOffset: 50},
+		// The same model and day in fast mode, at $8 input and a $0.40 read: 1M
+		// reads save 7.60 where the standard rate would save 3.80. Folding it into
+		// the standard row above, the failure a rollup without the speed key would
+		// have, prices it at the standard rate.
+		{Model: "claude-opus-5-5", In: 10, Out: 1_000, CR: 1_000_000, Fast: true, At: day.Add(5 * time.Hour), DedupKey: "opus_fast", SourceOffset: 60},
 	}
-	want := pricing.CacheSavings("gpt-5.6-sol", day, false, 100_000, 0, 0) +
-		pricing.CacheSavings("gpt-5.6-sol", day, true, 100_000, 0, 0) +
-		0.0072 + 0.036 - 2.8
-	if solShort, solLong := pricing.CacheSavings("gpt-5.6-sol", day, false, 1, 0, 0), pricing.CacheSavings("gpt-5.6-sol", day, true, 1, 0, 0); solShort <= 0 || solLong <= solShort {
+	want := pricing.CacheSavings("gpt-5.6-sol", day, pricing.Tier{}, 100_000, 0, 0) +
+		pricing.CacheSavings("gpt-5.6-sol", day, pricing.Tier{LongContext: true}, 100_000, 0, 0) +
+		0.0072 + 0.036 - 2.8 + 7.60
+	if solShort, solLong := pricing.CacheSavings("gpt-5.6-sol", day, pricing.Tier{}, 1, 0, 0), pricing.CacheSavings("gpt-5.6-sol", day, pricing.Tier{LongContext: true}, 1, 0, 0); solShort <= 0 || solLong <= solShort {
 		t.Fatalf("Sol cache-read savings per token on %s: short %v, long %v; want a positive short rate below the long one", day, solShort, solLong)
 	}
 
@@ -497,19 +504,19 @@ func TestCacheSavingsReconcileAcrossBasesOnMixedTierDay(t *testing.T) {
 			"rollup trend (usage_daily)":                      ins.Trends.Economics.TotalCacheSavings,
 		} {
 			if math.Abs(got-want) > 1e-9 {
-				t.Errorf("%s: %s = %v, want %v (each tier and write duration priced at its own rate)", when, name, got, want)
+				t.Errorf("%s: %s = %v, want %v (each tier, write duration, and speed priced at its own rate)", when, name, got, want)
 			}
 		}
 
 		// The rollup keeps the tier as a grouping key: one row per (model, tier) on the day.
-		var rows, longRows int
+		var rows, longRows, fastRows int
 		if err := st.Pool.QueryRow(ctx,
-			`SELECT count(*), count(*) FILTER (WHERE long_context)
-			   FROM session_usage_daily WHERE session_id = $1`, id).Scan(&rows, &longRows); err != nil {
+			`SELECT count(*), count(*) FILTER (WHERE long_context), count(*) FILTER (WHERE fast_mode)
+			   FROM session_usage_daily WHERE session_id = $1`, id).Scan(&rows, &longRows, &fastRows); err != nil {
 			t.Fatalf("%s: count rollup rows: %v", when, err)
 		}
-		if rows != 5 || longRows != 2 {
-			t.Errorf("%s: session_usage_daily rows = %d (%d long), want 5 (2 long): one per model and tier", when, rows, longRows)
+		if rows != 6 || longRows != 2 || fastRows != 1 {
+			t.Errorf("%s: session_usage_daily rows = %d (%d long, %d fast), want 6 (2 long, 1 fast): one per model and tier", when, rows, longRows, fastRows)
 		}
 	}
 

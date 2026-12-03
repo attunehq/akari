@@ -133,7 +133,13 @@ type ProjUsage struct {
 	// The aggregate cache-savings paths group by it, since summed tokens cannot
 	// recover it. Provider rows leave it false: a billing event covering a whole
 	// agent run is not one request and cannot be classified.
-	LongContext  bool
+	LongContext bool
+	// FastMode reports that the request ran in Anthropic's fast mode
+	// (parser.Usage.FastMode), which prices at the model's fast rate where it has one
+	// (pricing.Tier). Like LongContext it is a per-request fact a summed row
+	// cannot recover, so the aggregate cache-savings paths group by it. Provider
+	// rows leave it false.
+	FastMode     bool
 	OccurredAt   time.Time
 	DedupKey     string
 	SourceOffset int64
@@ -966,7 +972,7 @@ func writeUsage(ctx context.Context, tx pgx.Tx, sessionID int64, usage []ProjUsa
 		}
 		rows = append(rows, []any{
 			sessionID, ord, sanitizeText(u.Model), u.Input, u.Output, u.CacheWrite, u.CacheWrite1h, u.CacheRead,
-			u.Reasoning, u.CostUSD, u.CostSource, u.ModelNamePublic, u.LongContext,
+			u.Reasoning, u.CostUSD, u.CostSource, u.ModelNamePublic, u.LongContext, u.FastMode,
 			nullTime(u.OccurredAt), key, u.SourceOffset, u.SourceIndex,
 		})
 
@@ -999,13 +1005,13 @@ func writeUsage(ctx context.Context, tx pgx.Tx, sessionID int64, usage []ProjUsa
 		// that SessionCacheStats computes per (model, day, tier) over the whole
 		// session, which is what lets the rollup and that recompute reconcile
 		// exactly.
-		roll.cacheSavingsUSD += pricing.CacheSavings(u.Model, u.OccurredAt, u.LongContext, int64(u.CacheRead), int64(u.CacheWrite), int64(u.CacheWrite1h))
+		roll.cacheSavingsUSD += pricing.CacheSavings(u.Model, u.OccurredAt, pricing.Tier{LongContext: u.LongContext, Fast: u.FastMode}, int64(u.CacheRead), int64(u.CacheWrite), int64(u.CacheWrite1h))
 	}
 
 	if _, err := tx.CopyFrom(ctx, pgx.Identifier{"usage_events"},
 		[]string{"session_id", "message_ordinal", "model", "input_tokens", "output_tokens",
 			"cache_write_tokens", "cache_write_1h_tokens", "cache_read_tokens", "reasoning_tokens", "cost_usd",
-			"cost_source", "model_name_public", "long_context", "occurred_at", "dedup_key", "source_offset", "source_index"},
+			"cost_source", "model_name_public", "long_context", "fast_mode", "occurred_at", "dedup_key", "source_offset", "source_index"},
 		pgx.CopyFromRows(rows)); err != nil {
 		return usageRollup{}, fmt.Errorf("copy usage events for session %d: %w", sessionID, err)
 	}

@@ -44,7 +44,7 @@ that has none.
    long list or index never has to scan the ledger.
 
 3. **The daily rollup: `session_usage_daily`.** Per (session, UTC day, model,
-   price tier) sums of the four token classes and cost. Written by the same rebuild
+   price tier, speed) sums of the four token classes and cost. Written by the same rebuild
    transaction (`internal/server/store/rollups.go`), it is the base the
    Insights money panels read (fleet mix, economics, cache savings, subagent
    cost share) so a page render never groups the ledger. An undated event folds
@@ -220,6 +220,20 @@ a summed write count cannot recover the split, so the cache-savings reads sum
 both columns and price each share at its own rate. Every other agent, and every
 provider row, carries 0: their logs record one write total.
 
+## Fast mode
+
+Anthropic sells fast mode on a few Claude models (Fable 5.2, Mythos 5.2, Opus
+5.5, Opus 5) at a premium rate for the whole request, whatever its prompt size,
+with the usual cache multipliers on top. Claude Code records each request's
+speed (`usage.speed`), the Claude reducer carries it, and the rebuild stores it
+as `usage_events.fast_mode`; the fast rate sits beside each model's window in
+`internal/pricing` (`DatedRate.Fast`) and takes precedence over a long-context
+tier. Like the price tier it is a per-request fact a summed row cannot recover,
+so `session_usage_daily` groups by it and the cache-savings reads price each
+side at its own rate. The column holds the transcript's flag as recorded: a fast
+request on a model without fast mode prices at the standard rate. Every other
+agent, and every provider row, carries `false`.
+
 ## Whole-day windows on the daily rollup
 
 `session_usage_daily` is day-grained, so the Insights reads over it window in
@@ -244,8 +258,8 @@ the ledger.
 | Projects index (tokens, cost columns) | `Store.ListProjects` | rollups | Lifetime per-project totals. Must equal the project usage panel's all-time figure (same datum, two pages). Pinned by `TestProjectsIndexReconcilesWithAnalytics`. |
 | Global session list / project session list / subagents | `Store.ListAllSessions` / `Store.ListSessions` / `Store.Subagents` | rollups | Per-session rollups; the `tokens` sort walks the generated `total_tokens` column. |
 | Session detail header (Tokens tile, cost) | `Store.SessionDetailByID` | rollups | Per-session rollups. The session page shows no ledger-derived figure beside them, so the invariant alone keeps them honest. |
-| Insights fleet mix, model cost, economics, cache savings, subagent cost share | `fleetMixFrom`, `modelCostFrom`, `economicsFrom`, `cacheSavingsTrend`, `subagentTrendsFrom` | `usage_daily` (daily rollup ∪ unattached provider usage) | Per-day-and-model sums the trend grid re-buckets (fleet mix, economics) or the window totals (model cost); cache savings additionally groups by the stored price tier (see "Price tiers" below). Pinned to the ledger by `TestRollupsDerivedInRebuild` and windowed in whole days (see above). |
-| Cache savings (session header, Overview Cache tile, Insights trend) | rebuild fold, `SessionCacheStats`, `cacheStats`, `cacheSavingsTrend` | `sessions.total_cache_savings_usd`, ledger, `usage_ledger`, `usage_daily` | Four bases price the same saving. Each prices per (model, UTC day, price tier), so they agree on mixed-tier days; pinned together by `TestCacheSavingsReconcileAcrossBasesOnMixedTierDay`. |
+| Insights fleet mix, model cost, economics, cache savings, subagent cost share | `fleetMixFrom`, `modelCostFrom`, `economicsFrom`, `cacheSavingsTrend`, `subagentTrendsFrom` | `usage_daily` (daily rollup ∪ unattached provider usage) | Per-day-and-model sums the trend grid re-buckets (fleet mix, economics) or the window totals (model cost); cache savings additionally groups by the stored price tier and speed (see "Price tiers" and "Fast mode" below). Pinned to the ledger by `TestRollupsDerivedInRebuild` and windowed in whole days (see above). |
+| Cache savings (session header, Overview Cache tile, Insights trend) | rebuild fold, `SessionCacheStats`, `cacheStats`, `cacheSavingsTrend` | `sessions.total_cache_savings_usd`, ledger, `usage_ledger`, `usage_daily` | Four bases price the same saving. Each prices per (model, UTC day, price tier, speed), so they agree on mixed-tier days; pinned together by `TestCacheSavingsReconcileAcrossBasesOnMixedTierDay`. |
 
 ### Why the index stays on rollups
 

@@ -213,6 +213,7 @@
       "CostSource": "rate_table",
       "ModelNamePublic": true,
       "LongContext": false,
+      "FastMode": false,
       "OccurredAt": "2024-01-01T10:00:04Z",
       "DedupKey": "",
       "SourceOffset": 2179,

@@ -871,7 +871,7 @@ func (s *Store) economicsFrom(ctx context.Context, q querier, f AnalyticsFilter,
 // usage_daily union view sits at (day, model, price tier) granularity, exactly what
 // pricing needs: the day selects the date-effective window and the tier (each event's
 // long-context classification, stored by the rebuild and kept as a rollup key because
-// summed tokens cannot recover it) selects the tier's rate. Each row group prices with
+// summed tokens cannot recover it, plus its fast-mode flag) selects the tier's rate. Each row group prices with
 // pricing.CacheSavings, then the day's savings sum into its trend bucket, so a weekly
 // bucket that spans a rate change or mixes tiers still totals correctly.
 func (s *Store) cacheSavingsTrend(ctx context.Context, q querier, f AnalyticsFilter, g trendGrid, out *Economics) error {
@@ -880,12 +880,13 @@ func (s *Store) cacheSavingsTrend(ctx context.Context, q querier, f AnalyticsFil
 		`SELECT sud.day::timestamp AS d,
 		        sud.model,
 		        sud.long_context,
+		        sud.fast_mode,
 		        coalesce(sum(sud.cache_read_tokens), 0),
 		        coalesce(sum(sud.cache_write_tokens), 0),
 		        coalesce(sum(sud.cache_write_1h_tokens), 0)
 		   FROM usage_daily sud
 		  WHERE sud.day IS NOT NULL`+filter+`
-		  GROUP BY 1, 2, 3`, args...)
+		  GROUP BY 1, 2, 3, 4`, args...)
 	if err != nil {
 		return fmt.Errorf("cache savings trend: %w", err)
 	}
@@ -893,16 +894,16 @@ func (s *Store) cacheSavingsTrend(ctx context.Context, q querier, f AnalyticsFil
 	for rows.Next() {
 		var day time.Time
 		var model string
-		var longContext bool
+		var tier pricing.Tier
 		var cacheRead, cacheWrite, cacheWrite1h int64
-		if err := rows.Scan(&day, &model, &longContext, &cacheRead, &cacheWrite, &cacheWrite1h); err != nil {
+		if err := rows.Scan(&day, &model, &tier.LongContext, &tier.Fast, &cacheRead, &cacheWrite, &cacheWrite1h); err != nil {
 			return fmt.Errorf("scan cache savings trend: %w", err)
 		}
 		i := g.index(day)
 		if i < 0 {
 			continue
 		}
-		out.CacheSavings[i] += pricing.CacheSavings(model, day, longContext, cacheRead, cacheWrite, cacheWrite1h)
+		out.CacheSavings[i] += pricing.CacheSavings(model, day, tier, cacheRead, cacheWrite, cacheWrite1h)
 	}
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("iterate cache savings trend: %w", err)

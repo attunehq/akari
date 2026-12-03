@@ -194,9 +194,13 @@ type Usage struct {
 	// CacheWrite1h is the share of CacheWrite that bought Anthropic's 1-hour
 	// cache, which prices above the 5-minute write. Only Claude Code records the
 	// split; every other agent leaves it zero, pricing all writes at the default.
-	CacheWrite1h    int
-	CacheRead       int
-	Reasoning       int
+	CacheWrite1h int
+	CacheRead    int
+	Reasoning    int
+	// FastMode reports that the request ran in Anthropic's fast mode, which prices
+	// at a premium on the models that offer it. Only Claude Code records it
+	// (usage.speed); every other agent leaves it false.
+	FastMode        bool
 	ReportedCostUSD *float64
 	OccurredAt      time.Time
 	DedupKey        string
