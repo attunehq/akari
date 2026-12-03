@@ -503,4 +503,8 @@ package parse
 // DeepSeek V4 Pro's output rate ($3.48, a transposed $3.84). Rebuild existing
 // sessions to reprice them. The golden OpenCode fixture's Grok 4.6 turns sit
 // below the new 200K tier and are unchanged.
-const Epoch = 47
+//
+// Epoch 47 -> 48: price OpenCode Zen's Kimi K2.5 and K2.6 (opencode/kimi-k2.5,
+// opencode/kimi-k2.6), which Zen still sells and which priced at zero. Rebuild
+// existing sessions to reprice them. No golden fixture uses either model.
+const Epoch = 48

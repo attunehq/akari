@@ -607,7 +607,11 @@ var table = map[string][]DatedRate{
 	"opencode/grok-4.7": {
 		{Rate: Rate{Input: 2, Output: 6, CacheRead: 0.50}, Long: over(200_000, Rate{Input: 4, Output: 12, CacheRead: 1})},
 	},
-	"opencode/grok-build-0.1":  flat(Rate{Input: 1, Output: 2, CacheRead: 0.20}),
+	"opencode/grok-build-0.1": flat(Rate{Input: 1, Output: 2, CacheRead: 0.20}),
+	// Kimi K2.5 and K2.6 are still on Zen's price list (2026-12-03) though K2.5 is
+	// also in its deprecated list; Zen publishes no cache-write rate for either.
+	"opencode/kimi-k2.5":       flat(Rate{Input: 0.60, Output: 3, CacheRead: 0.10}),
+	"opencode/kimi-k2.6":       flat(Rate{Input: 0.95, Output: 4, CacheRead: 0.16}),
 	"opencode/kimi-k3":         flat(Rate{Input: 3, Output: 15, CacheWrite: 3, CacheRead: 0.30}),
 	"opencode/kimi-k3.1-pro":   flat(Rate{Input: 2, Output: 10, CacheWrite: 2, CacheRead: 0.20}),
 	"opencode/minimax-m2.5":    flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}),
