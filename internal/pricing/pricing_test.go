@@ -361,6 +361,8 @@ func TestProviderSpecificRates(t *testing.T) {
 		{"opencode/deepseek-v4-pro", 1.74, 3.48, 0.145},
 		{"opencode/claude-opus-5-5", 4, 20, 0.20},
 		{"opencode/kimi-k3.1-pro", 2, 10, 0.20},
+		{"opencode/kimi-k2.5", 0.60, 3, 0.10},
+		{"opencode/kimi-k2.6", 0.95, 4, 0.16},
 	}
 	for _, c := range cases {
 		r, ok := RateAt(c.model, anytime)
