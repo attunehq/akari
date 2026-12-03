@@ -112,7 +112,8 @@ a dollar cost. There is no runtime pricing feed; updating rates means a new
 server build (which, because pricing is part of parsing, reprices old sessions
 automatically on the next [reparse](#parsing-and-reparse)). Grok CLI sessions are
 the exception: when a turn records `costUsdTicks`, Akari stores that billed
-amount instead of the table estimate.
+amount instead of the table estimate. A Claude Code request made in fast mode
+prices at its model's published fast-mode rate.
 
 When a session uses a model the table does not know, its tokens are still recorded
 and its cost is stored as zero with an unknown-price marker. A provider can also

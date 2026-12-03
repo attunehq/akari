@@ -921,3 +921,35 @@ func TestParseClaudeCacheWriteDurations(t *testing.T) {
 		}
 	}
 }
+
+// TestParseClaudeFastMode pins the per-request speed flag. Claude Code records
+// usage.speed as "fast" when the request ran in fast mode, which prices at a
+// premium, and "standard" otherwise; older lines omit it. Only "fast" sets
+// FastMode.
+func TestParseClaudeFastMode(t *testing.T) {
+	line := func(id, speed string) string {
+		usage := `{"input_tokens":2,"output_tokens":5,"service_tier":"standard","inference_geo":"global"` + speed + `}`
+		return `{"type":"assistant","timestamp":"2026-12-01T08:00:00Z","message":{"id":"` + id + `","model":"claude-opus-5-5","content":[{"type":"text","text":"ok"}],"usage":` + usage + `}}` + "\n"
+	}
+	raw := []byte(line("m_fast", `,"speed":"fast"`) +
+		line("m_standard", `,"speed":"standard"`) +
+		line("m_absent", ``) +
+		line("m_other", `,"speed":"turbo"`))
+	s, err := Parse(AgentClaude, raw)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	want := map[string]bool{"m_fast": true, "m_standard": false, "m_absent": false, "m_other": false}
+	if len(s.UsageEvent) != len(want) {
+		t.Fatalf("usage rows = %d, want %d", len(s.UsageEvent), len(want))
+	}
+	for _, u := range s.UsageEvent {
+		w, ok := want[u.DedupKey]
+		if !ok {
+			t.Fatalf("unexpected usage row %q", u.DedupKey)
+		}
+		if u.FastMode != w {
+			t.Errorf("%s: FastMode = %v, want %v", u.DedupKey, u.FastMode, w)
+		}
+	}
+}

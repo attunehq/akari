@@ -179,7 +179,7 @@ func toProjectionDelta(p parser.Delta) store.ProjectionDelta {
 	}
 
 	for _, u := range p.Usage {
-		cost, known := pricing.Cost(u.Model, u.OccurredAt, u.Input, u.Output, u.CacheWrite, u.CacheWrite1h, u.CacheRead, u.Reasoning)
+		cost, known := pricing.Cost(u.Model, u.OccurredAt, u.FastMode, u.Input, u.Output, u.CacheWrite, u.CacheWrite1h, u.CacheRead, u.Reasoning)
 		costSource := store.CostSourceUnknown
 		if known {
 			costSource = store.CostSourceRateTable
@@ -203,7 +203,10 @@ func toProjectionDelta(p parser.Delta) store.ProjectionDelta {
 			// The same classification Cost applied above. It stands even when the
 			// agent reported its own cost: the row is still one request, and the
 			// cache-savings figure prices its cached volume at the tier's rate.
-			LongContext:  pricing.IsLongContext(u.Model, u.OccurredAt, int64(u.Input), int64(u.CacheRead), int64(u.CacheWrite)),
+			LongContext: pricing.IsLongContext(u.Model, u.OccurredAt, int64(u.Input), int64(u.CacheRead), int64(u.CacheWrite)),
+			// The transcript's own speed flag. A fast request on a model without
+			// fast mode keeps it, and pricing prices it at the standard rate.
+			FastMode:     u.FastMode,
 			OccurredAt:   u.OccurredAt,
 			DedupKey:     u.DedupKey,
 			SourceOffset: u.SourceOffset,

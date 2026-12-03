@@ -69,7 +69,9 @@ func (c CacheStats) HasData() bool { return c.PromptTokens() > 0 }
 // different rate for the whole request, so a (model, day) bucket that mixed tiers would
 // price one side's cached volume at the other's rate. The tier is stored per event
 // because a bucket's own sums cannot classify it (two short requests can total past a
-// cutoff), and because the cutoff is per model, which SQL cannot see.
+// cutoff), and because the cutoff is per model, which SQL cannot see. The fast-mode flag
+// (usage_events.fast_mode) is a second tier key for the same reason: a fast request pays
+// the model's fast rate, and token sums say nothing of speed.
 //
 // It is the shared core of the scoped (CacheStats) and per-session (SessionCacheStats)
 // paths, so both compute the figure identically; only the query feeding it differs. The
@@ -80,11 +82,11 @@ func foldCacheRows(rows pgx.Rows) (CacheStats, error) {
 		var (
 			model                                string
 			day                                  *time.Time
-			longContext                          bool
+			tier                                 pricing.Tier
 			input, output, cacheRead, cacheWrite int64
 			cacheWrite1h                         int64
 		)
-		if err := rows.Scan(&model, &day, &longContext, &input, &output, &cacheRead, &cacheWrite, &cacheWrite1h); err != nil {
+		if err := rows.Scan(&model, &day, &tier.LongContext, &tier.Fast, &input, &output, &cacheRead, &cacheWrite, &cacheWrite1h); err != nil {
 			return CacheStats{}, fmt.Errorf("scan cache model row: %w", err)
 		}
 		c.Input += input
@@ -95,7 +97,7 @@ func foldCacheRows(rows pgx.Rows) (CacheStats, error) {
 		if day != nil {
 			at = *day
 		}
-		c.SavingsUSD += pricing.CacheSavings(model, at, longContext, cacheRead, cacheWrite, cacheWrite1h)
+		c.SavingsUSD += pricing.CacheSavings(model, at, tier, cacheRead, cacheWrite, cacheWrite1h)
 	}
 	if err := rows.Err(); err != nil {
 		return CacheStats{}, fmt.Errorf("iterate cache model rows: %w", err)
@@ -127,13 +129,14 @@ func (s *Store) cacheStats(ctx context.Context, q querier, f AnalyticsFilter) (C
 	// Group by model AND the UTC day so a model with a dated rate change prices each
 	// day's cached volume at that day's rate; the day is always non-NULL here (the
 	// occurred_at IS NOT NULL guard below). Group by each event's stored price tier
-	// too, so a model and day holding both short and long requests price each tier's
-	// cached volume at its own rate. The token sums fold back together in
+	// too (long-context and fast mode), so a model and day holding both short and long,
+	// or standard and fast, requests price each tier's cached volume at its own rate. The token sums fold back together in
 	// foldCacheRows, so the extra grouping keys affect only how the saving is priced.
 	rows, err := q.Query(ctx,
 		`SELECT ue.model,
 		        date_trunc('day', ue.occurred_at AT TIME ZONE 'UTC'),
 		        ue.long_context,
+		        ue.fast_mode,
 		        coalesce(sum(ue.input_tokens), 0),
 		        coalesce(sum(ue.output_tokens), 0),
 		        coalesce(sum(ue.cache_read_tokens), 0),
@@ -141,7 +144,7 @@ func (s *Store) cacheStats(ctx context.Context, q querier, f AnalyticsFilter) (C
 		        coalesce(sum(ue.cache_write_1h_tokens), 0)
 		   FROM usage_ledger ue
 		  WHERE ue.occurred_at IS NOT NULL`+filter+`
-		  GROUP BY ue.model, date_trunc('day', ue.occurred_at AT TIME ZONE 'UTC'), ue.long_context`, args...)
+		  GROUP BY ue.model, date_trunc('day', ue.occurred_at AT TIME ZONE 'UTC'), ue.long_context, ue.fast_mode`, args...)
 	if err != nil {
 		return CacheStats{}, fmt.Errorf("query cache stats: %w", err)
 	}
@@ -180,6 +183,7 @@ func (s *Store) sessionCacheStatsFrom(ctx context.Context, q querier, sessionID 
 		`SELECT model,
 		        date_trunc('day', occurred_at AT TIME ZONE 'UTC'),
 		        long_context,
+		        fast_mode,
 		        coalesce(sum(input_tokens), 0),
 		        coalesce(sum(output_tokens), 0),
 		        coalesce(sum(cache_read_tokens), 0),
@@ -187,7 +191,7 @@ func (s *Store) sessionCacheStatsFrom(ctx context.Context, q querier, sessionID 
 		        coalesce(sum(cache_write_1h_tokens), 0)
 		   FROM usage_events
 		  WHERE session_id = $1
-		  GROUP BY model, date_trunc('day', occurred_at AT TIME ZONE 'UTC'), long_context`, sessionID)
+		  GROUP BY model, date_trunc('day', occurred_at AT TIME ZONE 'UTC'), long_context, fast_mode`, sessionID)
 	if err != nil {
 		return CacheStats{}, fmt.Errorf("query session cache stats for session %d: %w", sessionID, err)
 	}

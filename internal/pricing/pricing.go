@@ -63,6 +63,26 @@ type DatedRate struct {
 	// Long is the window's long-context tier, or nil when the window has none and
 	// every request in it prices at Rate whatever its size.
 	Long *LongContext
+	// Fast is the window's fast-mode rate, or nil when the model has no fast mode
+	// and a request that asked for it prices at Rate. Anthropic sells fast mode on
+	// a few models at a premium that "applies across the full context window", so
+	// a fast request pays Fast whatever its prompt size: Fast takes precedence over
+	// Long (see DatedRate.rate). Cache columns follow the model's usual multipliers
+	// on the fast input rate ("prompt caching multipliers apply on top of fast mode
+	// pricing").
+	Fast *Rate
+}
+
+// Tier is the per-request price modifiers a usage event carries beyond its model
+// and time: whether its prompt reached the window's long-context cutoff
+// (IsLongContext) and whether it ran in fast mode (Claude Code records
+// usage.speed per request). Both are facts about one request that summed tokens
+// cannot recover, so the rebuild stores each on the usage event
+// (usage_events.long_context and usage_events.fast_mode) and the aggregate
+// cache-savings paths group by them.
+type Tier struct {
+	LongContext bool
+	Fast        bool
 }
 
 // LongContext is a prompt-size price tier. Some providers charge a higher rate for
@@ -179,8 +199,22 @@ var table = map[string][]DatedRate{
 	"claude-mythos-5-1": flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheWrite1h: 20, CacheRead: 0.25}),
 	// The 5.2 pair drops to $8/$40 and keeps 5.1's 0.025x cache read:
 	// https://platform.claude.com/docs/en/about-claude/pricing
-	"claude-fable-5-2":  flat(Rate{Input: 8, Output: 40, CacheWrite: 10, CacheWrite1h: 16, CacheRead: 0.20}),
-	"claude-mythos-5-2": flat(Rate{Input: 8, Output: 40, CacheWrite: 10, CacheWrite1h: 16, CacheRead: 0.20}),
+	//
+	// Fast mode (DatedRate.Fast) is sold on Fable 5.2, Mythos 5.2, Opus 5.5, and
+	// Opus 5 only, at $16/$80, $16/$80, $8/$40, and $10/$50. "Prompt caching
+	// multipliers apply on top of fast mode pricing", so each fast rate keeps its
+	// model's cache multipliers on the fast input: 1.25x and 2x writes, and the
+	// model's own read multiplier (0.025x on the 5.2 pair, 0.05x on Opus 5.5, 0.1x
+	// on Opus 5). "Fast mode pricing" section of
+	// https://platform.claude.com/docs/en/about-claude/pricing, verified 2026-12-03.
+	"claude-fable-5-2": {{
+		Rate: Rate{Input: 8, Output: 40, CacheWrite: 10, CacheWrite1h: 16, CacheRead: 0.20},
+		Fast: &Rate{Input: 16, Output: 80, CacheWrite: 20, CacheWrite1h: 32, CacheRead: 0.40},
+	}},
+	"claude-mythos-5-2": {{
+		Rate: Rate{Input: 8, Output: 40, CacheWrite: 10, CacheWrite1h: 16, CacheRead: 0.20},
+		Fast: &Rate{Input: 16, Output: 80, CacheWrite: 20, CacheWrite1h: 32, CacheRead: 0.40},
+	}},
 
 	// Opus: 4.0/4.1 at $15/$75, 4.5 through 5 at $5/$25. Opus 5.5 is
 	// $4/$20 with cache reads at 0.05x input instead of the usual 0.1x.
@@ -194,8 +228,15 @@ var table = map[string][]DatedRate{
 	"claude-opus-4-6": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50}),
 	"claude-opus-4-7": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50}),
 	"claude-opus-4-8": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50}),
-	"claude-opus-5":   flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50}),
-	"claude-opus-5-5": flat(Rate{Input: 4, Output: 20, CacheWrite: 5, CacheWrite1h: 8, CacheRead: 0.20}),
+	// Opus 5 and 5.5 carry fast mode (see the 5.2 pair above).
+	"claude-opus-5": {{
+		Rate: Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50},
+		Fast: &Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheWrite1h: 20, CacheRead: 1.00},
+	}},
+	"claude-opus-5-5": {{
+		Rate: Rate{Input: 4, Output: 20, CacheWrite: 5, CacheWrite1h: 8, CacheRead: 0.20},
+		Fast: &Rate{Input: 8, Output: 40, CacheWrite: 10, CacheWrite1h: 16, CacheRead: 0.40},
+	}},
 
 	// Sonnet: $3/$15 from 3.5 through 4.6, and $2/$10 for Sonnet 5 and 5.5.
 	// https://platform.claude.com/docs/en/about-claude/pricing
@@ -798,10 +839,16 @@ func (w DatedRate) longContext(input, cacheRead, cacheWrite int64) bool {
 }
 
 // rate is the window's rate for one tier, with a qualified route's unset
-// Reasoning rate filled from Output.
-func (w DatedRate) rate(longContext, qualified bool) Rate {
+// Reasoning rate filled from Output. A fast request on a window with a fast rate
+// pays it whatever its prompt size, since fast-mode pricing covers the full
+// context window; a fast request on a window without one prices like a standard
+// request, long-context tier included.
+func (w DatedRate) rate(tier Tier, qualified bool) Rate {
 	r := w.Rate
-	if longContext && w.Long != nil {
+	switch {
+	case tier.Fast && w.Fast != nil:
+		r = *w.Fast
+	case tier.LongContext && w.Long != nil:
 		r = w.Long.Rate
 	}
 	if qualified && r.Reasoning == 0 {
@@ -816,21 +863,21 @@ func (w DatedRate) rate(longContext, qualified bool) Rate {
 // matching: a key prices only its exact model, so a model we have not listed reports
 // known=false rather than inheriting a neighbor's price. The time selects the
 // date-effective window (see windowAt). RateAt always returns the window's
-// short-context rate; RateAtTier applies the long-context tier.
+// standard short-context rate; RateAtTier applies a request's tier.
 func RateAt(model string, at time.Time) (Rate, bool) {
-	return RateAtTier(model, at, false)
+	return RateAtTier(model, at, Tier{})
 }
 
-// RateAtTier is RateAt with the long-context tier applied: when longContext is set
-// and the selected window has a tier, the tier rate replaces the window's
-// short-context rate for the whole request. A window with no tier prices a
-// long-context request at its short rate.
-func RateAtTier(model string, at time.Time, longContext bool) (Rate, bool) {
+// RateAtTier is RateAt with a request's tier applied: a fast request pays the
+// window's fast rate where it has one, and otherwise a long-context request pays
+// the window's long-context rate where it has one, each for the whole request. A
+// window without the matching rate prices the request at its standard rate.
+func RateAtTier(model string, at time.Time, tier Tier) (Rate, bool) {
 	w, qualified, ok := windowFor(model, at)
 	if !ok {
 		return Rate{}, false
 	}
-	return w.rate(longContext, qualified), true
+	return w.rate(tier, qualified), true
 }
 
 // IsLongContext reports whether one request pays its model's long-context tier:
@@ -853,16 +900,21 @@ func IsLongContext(model string, at time.Time, input, cacheRead, cacheWrite int6
 // tokens (not millions). cacheWrite is every cache-write token; cacheWrite1h is
 // the share of them that bought Anthropic's 1-hour cache, priced at the 1-hour
 // write rate while the rest pay CacheWrite. An unknown model returns zero and false. The time
-// selects the date-effective rate window. The prompt volume selects the
+// selects the date-effective rate window. fast reports that the request ran in
+// fast mode, which prices it at the window's fast rate where the model has one
+// (see DatedRate.Fast). The prompt volume selects the
 // long-context tier for the models that publish one (see IsLongContext), and the
 // tier prices the full request, so Cost classifies the request itself; callers
 // always pass one request's counts, never an aggregate.
-func Cost(model string, at time.Time, input, output, cacheWrite, cacheWrite1h, cacheRead, reasoning int) (float64, bool) {
+func Cost(model string, at time.Time, fast bool, input, output, cacheWrite, cacheWrite1h, cacheRead, reasoning int) (float64, bool) {
 	w, qualified, ok := windowFor(model, at)
 	if !ok {
 		return 0, false
 	}
-	r := w.rate(w.longContext(int64(input), int64(cacheRead), int64(cacheWrite)), qualified)
+	r := w.rate(Tier{
+		LongContext: w.longContext(int64(input), int64(cacheRead), int64(cacheWrite)),
+		Fast:        fast,
+	}, qualified)
 	const million = 1_000_000.0
 	cost := float64(input)/million*r.Input +
 		float64(output)/million*r.Output +
@@ -897,13 +949,14 @@ func Cost(model string, at time.Time, input, output, cacheWrite, cacheWrite1h, c
 // alone. The result can be negative in principle (cache written but never re-read) and
 // is returned unfloored, so a caller can surface that caching cost more than it saved.
 //
-// The longContext flag carries the events' own tier (IsLongContext, stored per
-// event by the rebuild as usage_events.long_context), because a summed bucket cannot
-// re-derive it: two short prompts can total past a cutoff without either belonging
-// to the tier. A caller that rolls many events into one figure must therefore group
-// by the stored tier alongside model and day (see store/analytics_cache.go) and pass
-// each bucket's flag, so a mixed-tier bucket never prices one side at the other's
-// rate.
+// The tier carries the events' own price modifiers (IsLongContext and the fast-mode
+// flag, stored per event by the rebuild as usage_events.long_context and
+// usage_events.fast_mode), because a summed bucket cannot re-derive them: two short
+// prompts can total past a cutoff without either belonging to the tier, and token
+// counts say nothing of speed. A caller that rolls many events into one figure must
+// therefore group by the stored tier alongside model and day (see
+// store/analytics_cache.go) and pass each bucket's tier, so a mixed-tier bucket
+// never prices one side at the other's rate.
 //
 // Counts are int64, not the int that Cost takes: this is the one pricing entry point
 // fed rolled, fleet-wide aggregates, whose cache-read sum over a long window can run
@@ -911,8 +964,8 @@ func Cost(model string, at time.Time, input, output, cacheWrite, cacheWrite1h, c
 // that rolls many events into one figure must bucket them so every event in a bucket
 // falls in one rate window (see store/analytics_cache.go), since a single time picks a
 // single window for the whole sum.
-func CacheSavings(model string, at time.Time, longContext bool, cacheRead, cacheWrite, cacheWrite1h int64) float64 {
-	r, ok := RateAtTier(model, at, longContext)
+func CacheSavings(model string, at time.Time, tier Tier, cacheRead, cacheWrite, cacheWrite1h int64) float64 {
+	r, ok := RateAtTier(model, at, tier)
 	if !ok {
 		return 0
 	}

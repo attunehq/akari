@@ -170,8 +170,11 @@ func (r *reducer) reduceClaude(region []byte, base int64) error {
 					// total so a malformed split can never price more writes than ran.
 					CacheWrite1h: min(cacheWrite, max(0, int(u.Get("cache_creation.ephemeral_1h_input_tokens").Int()))),
 					CacheRead:    int(u.Get("cache_read_input_tokens").Int()),
-					OccurredAt:   ts,
-					DedupKey:     msg.Get("id").String(),
+					// usage.speed is "fast" when the request ran in fast mode and
+					// "standard" (or absent) otherwise.
+					FastMode:   u.Get("speed").String() == "fast",
+					OccurredAt: ts,
+					DedupKey:   msg.Get("id").String(),
 				}, offset)
 			}
 

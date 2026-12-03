@@ -990,6 +990,7 @@ CREATE TABLE usage_events (
   cost_source           TEXT NOT NULL,     -- unknown | rate_table | provider
   model_name_public     BOOLEAN NOT NULL,  -- exact compiled disclosure catalog
   long_context          BOOLEAN NOT NULL DEFAULT FALSE, -- paid the model's long-context tier
+  fast_mode             BOOLEAN NOT NULL DEFAULT FALSE, -- ran in Anthropic's fast mode (usage.speed)
   occurred_at           TIMESTAMPTZ,
   dedup_key             TEXT NOT NULL DEFAULT '',
   source_offset         BIGINT,           -- raw byte offset of the originating line
@@ -1017,9 +1018,10 @@ CREATE UNIQUE INDEX idx_usage_source ON usage_events(session_id, source_offset, 
 -- exactly as fresh as the projection with no refresh cadence; keyed on
 -- session_id only, with project/user/agent/machine/outcome joining in at read
 -- time. docs/insights-rollups.md has the full design.
-CREATE TABLE session_usage_daily (      -- usage per (UTC day, model, price tier); day NULL = undated
+CREATE TABLE session_usage_daily (      -- usage per (UTC day, model, price tier, speed); day NULL = undated
   session_id BIGINT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
   day DATE, model TEXT NOT NULL, long_context BOOLEAN NOT NULL DEFAULT FALSE,
+  fast_mode BOOLEAN NOT NULL DEFAULT FALSE,
   input_tokens BIGINT NOT NULL, output_tokens BIGINT NOT NULL,
   cache_read_tokens BIGINT NOT NULL, cache_write_tokens BIGINT NOT NULL,
   cache_write_1h_tokens BIGINT NOT NULL DEFAULT 0,
