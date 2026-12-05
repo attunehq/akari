@@ -511,6 +511,16 @@ func TestGPT56DatedWindows(t *testing.T) {
 		{"undated sol keeps launch price", "gpt-5.6-sol", time.Time{}, 5, 30, 6.25, 0.50},
 		{"undated terra keeps launch price", "gpt-5.6-terra", time.Time{}, 2.50, 15, 3.125, 0.25},
 		{"undated luna keeps launch price", "gpt-5.6-luna", time.Time{}, 1, 6, 1.25, 0.10},
+		// OpenRouter passes OpenAI's list price through, windows included.
+		{"openrouter sol at launch", "openrouter/openai/gpt-5.6-sol", gpt56SolReprice.Add(-time.Nanosecond), 5, 30, 6.25, 0.50},
+		{"openrouter sol promotion", "openrouter/openai/gpt-5.6-sol", gpt56SolReprice, 4, 20, 5, 0.40},
+		{"openrouter sol promotion end", "openrouter/openai/gpt-5.6-sol", gpt56SolPromoEnd, 5, 30, 6.25, 0.50},
+		{"openrouter terra before reprice", "openrouter/openai/gpt-5.6-terra", gpt56LunaTerraReprice.Add(-time.Nanosecond), 2.50, 15, 3.125, 0.25},
+		{"openrouter terra reprice boundary", "openrouter/openai/gpt-5.6-terra", gpt56LunaTerraReprice, 2, 12, 2.50, 0.20},
+		{"openrouter luna before reprice", "openrouter/openai/gpt-5.6-luna", gpt56LunaTerraReprice.Add(-time.Nanosecond), 1, 6, 1.25, 0.10},
+		{"openrouter luna reprice boundary", "openrouter/openai/gpt-5.6-luna", gpt56LunaTerraReprice, 0.20, 1.20, 0.25, 0.02},
+		{"openrouter minimax before groq", "openrouter/minimax/minimax-m2.7", openrouterMiniMaxGroq.Add(-time.Nanosecond), 0.30, 1.20, 0, 0.06},
+		{"openrouter minimax on groq", "openrouter/minimax/minimax-m2.7", openrouterMiniMaxGroq, 0.60, 1.80, 0, 0},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

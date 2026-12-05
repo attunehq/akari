@@ -523,4 +523,11 @@ package parse
 // to any message; kind "subagent" stays out because its child session is ingested
 // on its own. Rebuild existing pi sessions to add that spend. No golden fixture
 // is a pi session.
-const Epoch = 50
+//
+// Epoch 50 -> 51: correct OpenRouter's GPT-5.6 and MiniMax M2.7 estimates.
+// openrouter/openai/gpt-5.6-sol priced at the half-price flex endpoint ($2/$10)
+// and now follows OpenAI's list-price windows like Terra and Luna, which gain
+// their pre-reprice launch windows; openrouter/minimax/minimax-m2.7 moves to
+// Groq's $0.60/$1.80 from 2026-12-05. Rebuild existing sessions to reprice them.
+// No golden fixture uses an OpenRouter model.
+const Epoch = 51

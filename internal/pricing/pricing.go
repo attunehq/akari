@@ -133,6 +133,10 @@ var (
 // eight hours of September 9 UTC rather than splitting that aggregate day.
 var glm53FlashSticker = time.Date(2026, 9, 10, 0, 0, 0, 0, time.UTC)
 
+// openrouterMiniMaxGroq is the first day OpenRouter was seen serving MiniMax M2.7
+// only through Groq, at Groq's rate.
+var openrouterMiniMaxGroq = time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
+
 // OpenCode Zen windows (see the opencode/ block in table). zenVerified is the day
 // the Zen rows were last checked against https://opencode.ai/docs/zen; a Zen row
 // whose price had moved since its previous snapshot changes on this date, since
@@ -420,9 +424,15 @@ var table = map[string][]DatedRate{
 	// The direct OpenAI, OpenCode Zen, and OpenRouter GPT-5.6 routes do not share
 	// Codex's rates. The openai/ routes are OpenAI's own list price, so they carry
 	// the same dated windows and long-context tier as the unqualified slugs above
-	// rather than a flat current rate. The openrouter/ entries carry no tier, so
-	// they price every request at their base rate. The opencode/ entries live in
-	// the OpenCode Zen block below.
+	// rather than a flat current rate. OpenRouter serves these models only from
+	// OpenAI and its clouds at OpenAI's list price, so the openrouter/ entries
+	// follow the same dated windows. They carry no tier, so they price every
+	// request at the window's base rate. (OpenRouter's cheapest GPT-5.6 Sol
+	// endpoint is the half-price flex tier, which an earlier snapshot took for its
+	// list price; flex is opt-in per request, and Akari cannot see the tier.)
+	// Source: https://openrouter.ai/api/v1/models/openai/gpt-5.6-sol/endpoints,
+	// verified 2026-12-05. The opencode/ entries live in the OpenCode Zen block
+	// below.
 	"openai/gpt-5.6": {
 		{Rate: Rate{Input: 5, Output: 30, Reasoning: 30, CacheWrite: 6.25, CacheRead: 0.50}},
 		{From: gpt56SolReprice, Rate: Rate{Input: 4, Output: 20, Reasoning: 20, CacheWrite: 5, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 8, Output: 30, Reasoning: 30, CacheWrite: 10, CacheRead: 0.80})},
@@ -441,9 +451,19 @@ var table = map[string][]DatedRate{
 		{Rate: Rate{Input: 1, Output: 6, Reasoning: 6, CacheWrite: 1.25, CacheRead: 0.10}},
 		{From: gpt56LunaTerraReprice, Rate: Rate{Input: 0.20, Output: 1.20, Reasoning: 1.20, CacheWrite: 0.25, CacheRead: 0.02}, Long: over(openaiLong, Rate{Input: 0.40, Output: 1.80, Reasoning: 1.80, CacheWrite: 0.50, CacheRead: 0.04})},
 	},
-	"openrouter/openai/gpt-5.6-sol":   flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.20}),
-	"openrouter/openai/gpt-5.6-terra": flat(Rate{Input: 2, Output: 12, CacheWrite: 2.50, CacheRead: 0.20}),
-	"openrouter/openai/gpt-5.6-luna":  flat(Rate{Input: 0.20, Output: 1.20, CacheWrite: 0.25, CacheRead: 0.02}),
+	"openrouter/openai/gpt-5.6-sol": {
+		{Rate: Rate{Input: 5, Output: 30, CacheWrite: 6.25, CacheRead: 0.50}},
+		{From: gpt56SolReprice, Rate: Rate{Input: 4, Output: 20, CacheWrite: 5, CacheRead: 0.40}},
+		{From: gpt56SolPromoEnd, Rate: Rate{Input: 5, Output: 30, CacheWrite: 6.25, CacheRead: 0.50}},
+	},
+	"openrouter/openai/gpt-5.6-terra": {
+		{Rate: Rate{Input: 2.50, Output: 15, CacheWrite: 3.125, CacheRead: 0.25}},
+		{From: gpt56LunaTerraReprice, Rate: Rate{Input: 2, Output: 12, CacheWrite: 2.50, CacheRead: 0.20}},
+	},
+	"openrouter/openai/gpt-5.6-luna": {
+		{Rate: Rate{Input: 1, Output: 6, CacheWrite: 1.25, CacheRead: 0.10}},
+		{From: gpt56LunaTerraReprice, Rate: Rate{Input: 0.20, Output: 1.20, CacheWrite: 0.25, CacheRead: 0.02}},
+	},
 
 	// Provider-qualified coding models shared by pi and OpenCode. These rates are
 	// the provider snapshots published through models.dev on 2026-08-28. Exact
@@ -516,14 +536,21 @@ var table = map[string][]DatedRate{
 	"openrouter/moonshotai/kimi-k3":         flat(Rate{Input: 3, Output: 15, CacheRead: 0.30}),
 	"opencode-go/kimi-k3":                   flat(Rate{Input: 3, Output: 15, Reasoning: 15, CacheRead: 0.30}),
 	"minimax/minimax-m2.7":                  flat(Rate{Input: 0.30, Output: 1.20, CacheWrite: 0.375, CacheRead: 0.06}),
-	"openrouter/minimax/minimax-m2.7":       flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}),
-	"opencode-go/minimax-m2.7":              flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.06}),
-	"google/gemini-3.7-flash":               flat(Rate{Input: 0.75, Output: 3.75, CacheRead: 0.075}),
-	"openrouter/google/gemini-3.7-flash":    flat(Rate{Input: 0.375, Output: 1.875, CacheWrite: 0.020833, CacheRead: 0.0375}),
-	"openrouter/qwen/qwen3.8-flash":         flat(Rate{Input: 0.15, Output: 0.47, CacheWrite: 0.20, CacheRead: 0.016}),
-	"openrouter/qwen/qwen3.8-max":           flat(Rate{Input: 2, Output: 6, CacheWrite: 2.50, CacheRead: 0.25}),
-	"opencode-go/qwen3.8-flash":             flat(Rate{Input: 0.15, Output: 0.47, Reasoning: 0.47, CacheWrite: 0.20, CacheRead: 0.016}),
-	"opencode-go/qwen3.8-max":               flat(Rate{Input: 2, Output: 6, Reasoning: 6, CacheWrite: 2.50, CacheRead: 0.25}),
+	// OpenRouter now serves MiniMax M2.7 only through Groq, at $0.60/$1.80 with no
+	// cached-input rate. When the route changed is not published, so the window
+	// opens on the day it was verified:
+	// https://openrouter.ai/api/v1/models/minimax/minimax-m2.7/endpoints.
+	"openrouter/minimax/minimax-m2.7": {
+		{Rate: Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}},
+		{From: openrouterMiniMaxGroq, Rate: Rate{Input: 0.60, Output: 1.80}},
+	},
+	"opencode-go/minimax-m2.7":           flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.06}),
+	"google/gemini-3.7-flash":            flat(Rate{Input: 0.75, Output: 3.75, CacheRead: 0.075}),
+	"openrouter/google/gemini-3.7-flash": flat(Rate{Input: 0.375, Output: 1.875, CacheWrite: 0.020833, CacheRead: 0.0375}),
+	"openrouter/qwen/qwen3.8-flash":      flat(Rate{Input: 0.15, Output: 0.47, CacheWrite: 0.20, CacheRead: 0.016}),
+	"openrouter/qwen/qwen3.8-max":        flat(Rate{Input: 2, Output: 6, CacheWrite: 2.50, CacheRead: 0.25}),
+	"opencode-go/qwen3.8-flash":          flat(Rate{Input: 0.15, Output: 0.47, Reasoning: 0.47, CacheWrite: 0.20, CacheRead: 0.016}),
+	"opencode-go/qwen3.8-max":            flat(Rate{Input: 2, Output: 6, Reasoning: 6, CacheWrite: 2.50, CacheRead: 0.25}),
 
 	// OpenCode Zen (provider "opencode"), OpenCode's pay-as-you-go gateway. Zen
 	// sells each model at one fixed price, with no routing to cheaper hosts, so
