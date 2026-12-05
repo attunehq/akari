@@ -2,6 +2,7 @@ package parser
 
 import (
 	"strings"
+	"time"
 
 	"github.com/tidwall/gjson"
 )
@@ -10,6 +11,15 @@ import (
 // header carrying cwd; message lines carry a role (user, assistant, toolResult)
 // with typed content blocks (text, thinking, toolCall), a model, and token usage
 // on assistant turns. Tool results are back-patched to their call by id.
+//
+// Usage lines record model spend that no assistant message carries, such as pi's
+// own cache warming; they count toward the session's tokens and cost, unattached
+// to any message. The one exception is kind "subagent": that run keeps its own
+// session file, which is ingested as a session in its own right, so counting the
+// parent's copy too would bill the spend twice. Compaction and branch-summary
+// lines also carry usage, but without the model that produced it (pi lets
+// compaction run on its own configured model), so they stay unpriced rather than
+// guessed.
 func (r *reducer) reducePi(region []byte, base int64) error {
 	return eachLine(region, base, func(line []byte, offset int64) error {
 		if !gjson.ValidBytes(line) {
@@ -31,6 +41,12 @@ func (r *reducer) reducePi(region []byte, base int64) error {
 				"provider": e.Get("provider").String(),
 				"model":    e.Get("modelId").String(),
 			}, ts)
+
+		case "usage":
+			if e.Get("kind").String() != "subagent" {
+				model := providerModel(e.Get("provider").String(), e.Get("model").String())
+				r.addUsage(piUsage(e.Get("usage"), nil, model, ts, e.Get("id").String()), offset)
+			}
 
 		case "thinking_level_change":
 			r.addEvent(EventThinkingLevelChange, map[string]any{
@@ -83,14 +99,7 @@ func (r *reducer) reducePi(region []byte, base int64) error {
 
 				if u := msg.Get("usage"); u.Exists() {
 					o := ord
-					r.addUsage(Usage{
-						MessageOrdinal: &o, Model: op.Model,
-						Input:      int(u.Get("input").Int()),
-						Output:     int(u.Get("output").Int()),
-						CacheWrite: int(u.Get("cacheWrite").Int()),
-						CacheRead:  int(u.Get("cacheRead").Int()),
-						OccurredAt: ts, DedupKey: e.Get("id").String(),
-					}, offset)
+					r.addUsage(piUsage(u, &o, op.Model, ts, e.Get("id").String()), offset)
 				}
 
 			case "toolResult":
@@ -99,4 +108,18 @@ func (r *reducer) reducePi(region []byte, base int64) error {
 		}
 		return nil
 	})
+}
+
+// piUsage reads one pi usage object ({input, output, cacheRead, cacheWrite}).
+// ordinal is the assistant message it belongs to, or nil for spend no message
+// carries.
+func piUsage(u gjson.Result, ordinal *int, model string, ts time.Time, id string) Usage {
+	return Usage{
+		MessageOrdinal: ordinal, Model: model,
+		Input:      int(u.Get("input").Int()),
+		Output:     int(u.Get("output").Int()),
+		CacheWrite: int(u.Get("cacheWrite").Int()),
+		CacheRead:  int(u.Get("cacheRead").Int()),
+		OccurredAt: ts, DedupKey: id,
+	}
 }

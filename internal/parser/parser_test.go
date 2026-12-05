@@ -498,6 +498,40 @@ func TestParsePi(t *testing.T) {
 	}
 }
 
+// TestParsePiUsageEntries covers pi's "usage" lines: spend no assistant message
+// carries, such as cache warming. It counts as a usage row unattached to any
+// message, except kind "subagent", whose child session is ingested on its own.
+// Compaction usage names no model and stays out.
+func TestParsePiUsageEntries(t *testing.T) {
+	raw := []byte(`{"type":"session","version":3,"id":"pi-sess","timestamp":"2026-12-01T08:00:00Z","cwd":"/home/grace/code/proj"}
+{"type":"message","id":"e1","parentId":null,"timestamp":"2026-12-01T08:00:01Z","message":{"role":"user","content":[{"type":"text","text":"Hi"}]}}
+{"type":"message","id":"e2","parentId":"e1","timestamp":"2026-12-01T08:00:02Z","message":{"role":"assistant","provider":"anthropic","model":"claude-opus-5-5","usage":{"input":100,"output":50,"cacheRead":30,"cacheWrite":10},"content":[{"type":"text","text":"Hello."}]}}
+{"type":"usage","id":"u1","parentId":"e2","timestamp":"2026-12-01T08:04:00Z","kind":"cache_warm","provider":"anthropic","model":"claude-opus-5-5","usage":{"input":0,"output":1,"cacheRead":50000,"cacheWrite":0,"totalTokens":50001,"cost":{"total":0.025}}}
+{"type":"usage","id":"u2","parentId":"u1","timestamp":"2026-12-01T08:05:00Z","kind":"subagent","provider":"anthropic","model":"claude-sonnet-5-5","usage":{"input":900,"output":300,"cacheRead":0,"cacheWrite":0},"note":"explorer"}
+{"type":"compaction","id":"c1","parentId":"u2","timestamp":"2026-12-01T08:06:00Z","summary":"Said hi.","firstKeptEntryId":"c1","tokensBefore":200,"usage":{"input":200,"output":40,"cacheRead":0,"cacheWrite":0}}
+`)
+	s, err := Parse(AgentPi, raw)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(s.Messages) != 2 {
+		t.Fatalf("messages = %d, want 2 (usage lines are not messages)", len(s.Messages))
+	}
+	if len(s.UsageEvent) != 2 {
+		t.Fatalf("usage events = %d, want 2 (the turn and the cache warm)", len(s.UsageEvent))
+	}
+	warm := s.UsageEvent[1]
+	if warm.MessageOrdinal != nil {
+		t.Errorf("cache warm ordinal = %d, want none", *warm.MessageOrdinal)
+	}
+	if warm.Model != "anthropic/claude-opus-5-5" || warm.CacheRead != 50000 || warm.Output != 1 || warm.Input != 0 {
+		t.Errorf("cache warm usage = %+v", warm)
+	}
+	if warm.DedupKey != "u1" {
+		t.Errorf("cache warm dedup = %q, want u1", warm.DedupKey)
+	}
+}
+
 // TestParseClaudeFallbackFromBlockAndIterations covers the first-message-fell-back shape:
 // several assistant entries share a message id and requestId, one carries the "fallback"
 // content block and all carry usage.iterations with a fallback_message entry. The reducer
