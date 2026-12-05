@@ -517,4 +517,10 @@ package parse
 // re-derive the daily rollup and cache savings. The golden fixtures record no
 // fast request, so only the new FastMode field (false on every usage row) moves
 // their snapshots.
-const Epoch = 49
+//
+// Epoch 49 -> 50: count pi's "usage" lines, the spend no assistant message
+// carries (pi's own cache warming, or an extension's), as usage rows unattached
+// to any message; kind "subagent" stays out because its child session is ingested
+// on its own. Rebuild existing pi sessions to add that spend. No golden fixture
+// is a pi session.
+const Epoch = 50
