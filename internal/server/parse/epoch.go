@@ -530,4 +530,10 @@ package parse
 // their pre-reprice launch windows; openrouter/minimax/minimax-m2.7 moves to
 // Groq's $0.60/$1.80 from 2026-12-05. Rebuild existing sessions to reprice them.
 // No golden fixture uses an OpenRouter model.
-const Epoch = 51
+//
+// Epoch 51 -> 52: price GLM-5.3-FlashX-Legal (zai/ and openrouter/z-ai/) at
+// FlashX's rate, add OpenRouter's qwen3.8-max-0902 snapshot name, and correct
+// openrouter/google/gemini-3.7-flash from the flex endpoints' half price to the
+// standard $0.75/$3.75. Rebuild existing sessions to reprice them. No golden
+// fixture uses these models.
+const Epoch = 52
