@@ -421,7 +421,7 @@ func TestCyberModelsAndGLM54(t *testing.T) {
 }
 
 func TestGLM53FlashX(t *testing.T) {
-	for _, model := range []string{"zai/glm-5.3-flashx", "openrouter/z-ai/glm-5.3-flashx"} {
+	for _, model := range []string{"zai/glm-5.3-flashx", "openrouter/z-ai/glm-5.3-flashx", "zai/glm-5.3-flashx-legal", "openrouter/z-ai/glm-5.3-flashx-legal"} {
 		r, ok := RateAt(model, anytime)
 		if !ok || r.Input != 0.37 || r.Output != 1.25 || r.CacheRead != 0.075 || r.CacheWrite != 0 {
 			t.Errorf("%s rate = %+v (ok=%v), want $0.37/$1.25 cached $0.075", model, r, ok)
@@ -521,6 +521,10 @@ func TestGPT56DatedWindows(t *testing.T) {
 		{"openrouter luna reprice boundary", "openrouter/openai/gpt-5.6-luna", gpt56LunaTerraReprice, 0.20, 1.20, 0.25, 0.02},
 		{"openrouter minimax before groq", "openrouter/minimax/minimax-m2.7", openrouterMiniMaxGroq.Add(-time.Nanosecond), 0.30, 1.20, 0, 0.06},
 		{"openrouter minimax on groq", "openrouter/minimax/minimax-m2.7", openrouterMiniMaxGroq, 0.60, 1.80, 0, 0},
+		// Gemini 3.7 Flash at the standard endpoint's rate, not flex's half price.
+		{"openrouter gemini 3.7 flash standard", "openrouter/google/gemini-3.7-flash", anytime, 0.75, 3.75, 0.041667, 0.075},
+		{"openrouter qwen3.8 max", "openrouter/qwen/qwen3.8-max", anytime, 2, 6, 2.50, 0.25},
+		{"openrouter qwen3.8 max snapshot name", "openrouter/qwen/qwen3.8-max-0902", anytime, 2, 6, 2.50, 0.25},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -479,13 +479,20 @@ var table = map[string][]DatedRate{
 	// $0.37/$1.25 with $0.075 cached input, on Z.AI's own route and at the same
 	// rate on OpenRouter. Verified 2026-11-24:
 	// https://docs.z.ai/guides/overview/pricing
+	//
+	// GLM-5.3-FlashX-Legal, FlashX tuned for legal work, sells at FlashX's rate
+	// under the API model name glm-5.3-flashx-legal, on Z.AI and on OpenRouter.
+	// Verified 2026-12-06: https://docs.z.ai/guides/overview/pricing,
+	// https://docs.z.ai/guides/vlm/glm-5.3-flash ("Model Code"), and
+	// https://openrouter.ai/api/v1/models/z-ai/glm-5.3-flashx-legal/endpoints
 	"zai/glm-5.2": flat(Rate{Input: 1.40, Output: 4.40, CacheRead: 0.26}),
 	"zai/glm-5.3": flat(Rate{Input: 1.40, Output: 4.40, CacheRead: 0.26}),
 	"zai/glm-5.3-flash": {
 		{Rate: Rate{Input: 0.075, Output: 0.25, CacheRead: 0.015}},
 		{From: glm53FlashSticker, Rate: Rate{Input: 0.15, Output: 0.50, CacheRead: 0.03}},
 	},
-	"zai/glm-5.3-flashx": flat(Rate{Input: 0.37, Output: 1.25, CacheRead: 0.075}),
+	"zai/glm-5.3-flashx":       flat(Rate{Input: 0.37, Output: 1.25, CacheRead: 0.075}),
+	"zai/glm-5.3-flashx-legal": flat(Rate{Input: 0.37, Output: 1.25, CacheRead: 0.075}),
 	// GLM-5.4 reached Z.AI's API (model name glm-5.4) at GLM-5.3's rate. Verified
 	// 2026-12-02: https://docs.z.ai/guides/overview/pricing and
 	// https://docs.z.ai/guides/llm/glm-5.4
@@ -509,9 +516,10 @@ var table = map[string][]DatedRate{
 		{Rate: Rate{Input: 0.075, Output: 0.25, CacheRead: 0.015}},
 		{From: glm53FlashSticker, Rate: Rate{Input: 0.15, Output: 0.50, CacheRead: 0.03}},
 	},
-	"openrouter/z-ai/glm-5.3-flashx": flat(Rate{Input: 0.37, Output: 1.25, CacheRead: 0.075}),
-	"opencode-go/glm-5.2":            flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
-	"opencode-go/glm-5.3":            flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
+	"openrouter/z-ai/glm-5.3-flashx":       flat(Rate{Input: 0.37, Output: 1.25, CacheRead: 0.075}),
+	"openrouter/z-ai/glm-5.3-flashx-legal": flat(Rate{Input: 0.37, Output: 1.25, CacheRead: 0.075}),
+	"opencode-go/glm-5.2":                  flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
+	"opencode-go/glm-5.3":                  flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
 	"opencode-go/glm-5.3-flash": {
 		{Rate: Rate{Input: 0.075, Output: 0.25, Reasoning: 0.25, CacheRead: 0.015}},
 		{From: glm53FlashSticker, Rate: Rate{Input: 0.15, Output: 0.50, Reasoning: 0.50, CacheRead: 0.03}},
@@ -544,13 +552,23 @@ var table = map[string][]DatedRate{
 		{Rate: Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}},
 		{From: openrouterMiniMaxGroq, Rate: Rate{Input: 0.60, Output: 1.80}},
 	},
-	"opencode-go/minimax-m2.7":           flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.06}),
-	"google/gemini-3.7-flash":            flat(Rate{Input: 0.75, Output: 3.75, CacheRead: 0.075}),
-	"openrouter/google/gemini-3.7-flash": flat(Rate{Input: 0.375, Output: 1.875, CacheWrite: 0.020833, CacheRead: 0.0375}),
+	"opencode-go/minimax-m2.7": flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.06}),
+	"google/gemini-3.7-flash":  flat(Rate{Input: 0.75, Output: 3.75, CacheRead: 0.075}),
+	// OpenRouter serves Gemini 3.7 Flash from Google at $0.75/$3.75 (cached
+	// $0.075, cache write $0.041667). Akari first priced it at half that, the
+	// opt-in "flex" endpoints' rate, which ordinary requests do not get; corrected
+	// 2026-12-06 for all time, like GPT-5.6 Sol above. Source:
+	// https://openrouter.ai/api/v1/models/google/gemini-3.7-flash/endpoints
+	"openrouter/google/gemini-3.7-flash": flat(Rate{Input: 0.75, Output: 3.75, CacheWrite: 0.041667, CacheRead: 0.075}),
 	"openrouter/qwen/qwen3.8-flash":      flat(Rate{Input: 0.15, Output: 0.47, CacheWrite: 0.20, CacheRead: 0.016}),
-	"openrouter/qwen/qwen3.8-max":        flat(Rate{Input: 2, Output: 6, CacheWrite: 2.50, CacheRead: 0.25}),
-	"opencode-go/qwen3.8-flash":          flat(Rate{Input: 0.15, Output: 0.47, Reasoning: 0.47, CacheWrite: 0.20, CacheRead: 0.016}),
-	"opencode-go/qwen3.8-max":            flat(Rate{Input: 2, Output: 6, Reasoning: 6, CacheWrite: 2.50, CacheRead: 0.25}),
+	// OpenRouter now lists Qwen3.8 Max under the snapshot name qwen3.8-max-0902,
+	// at the same price; the bare name still routes. The MMDD suffix is not a
+	// date shape the normalizer strips, so the snapshot carries its own row.
+	// Verified 2026-12-06: https://openrouter.ai/api/v1/models
+	"openrouter/qwen/qwen3.8-max":      flat(Rate{Input: 2, Output: 6, CacheWrite: 2.50, CacheRead: 0.25}),
+	"openrouter/qwen/qwen3.8-max-0902": flat(Rate{Input: 2, Output: 6, CacheWrite: 2.50, CacheRead: 0.25}),
+	"opencode-go/qwen3.8-flash":        flat(Rate{Input: 0.15, Output: 0.47, Reasoning: 0.47, CacheWrite: 0.20, CacheRead: 0.016}),
+	"opencode-go/qwen3.8-max":          flat(Rate{Input: 2, Output: 6, Reasoning: 6, CacheWrite: 2.50, CacheRead: 0.25}),
 
 	// OpenCode Zen (provider "opencode"), OpenCode's pay-as-you-go gateway. Zen
 	// sells each model at one fixed price, with no routing to cheaper hosts, so
