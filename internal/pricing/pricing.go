@@ -602,13 +602,17 @@ var table = map[string][]DatedRate{
 	"opencode/claude-sonnet-4-5": {
 		{Rate: Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheRead: 0.30}, Long: over(200_000, Rate{Input: 6, Output: 22.50, CacheWrite: 7.50, CacheRead: 0.60})},
 	},
-	"opencode/claude-sonnet-4-6":     flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheRead: 0.30}),
-	"opencode/claude-sonnet-5":       flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.20}),
-	"opencode/claude-sonnet-5-5":     flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.10}),
-	"opencode/deepseek-v4-pro":       flat(Rate{Input: 1.74, Output: 3.48, CacheRead: 0.145}),
-	"opencode/deepseek-v4.1-flash":   flat(Rate{Input: 0.12, Output: 0.48, CacheRead: 0.0024}),
-	"opencode/gemini-3.5-flash":      flat(Rate{Input: 1.50, Output: 9, CacheRead: 0.15}),
-	"opencode/gemini-3.5-flash-lite": flat(Rate{Input: 0.30, Output: 2.50, CacheRead: 0.03}),
+	"opencode/claude-sonnet-4-6":   flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheRead: 0.30}),
+	"opencode/claude-sonnet-5":     flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.20}),
+	"opencode/claude-sonnet-5-5":   flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.10}),
+	"opencode/deepseek-v4-pro":     flat(Rate{Input: 1.74, Output: 3.48, CacheRead: 0.145}),
+	"opencode/deepseek-v4.1-flash": flat(Rate{Input: 0.12, Output: 0.48, CacheRead: 0.0024}),
+	// DeepSeek V4.1 Flash Ultra Fast, a faster serving of V4.1 Flash, is a separate
+	// Zen model at its own undiscounted price. Verified 2026-12-07:
+	// https://opencode.ai/docs/zen
+	"opencode/deepseek-v4.1-flash-ultra-fast": flat(Rate{Input: 1.20, Output: 4.80, CacheRead: 0.024}),
+	"opencode/gemini-3.5-flash":               flat(Rate{Input: 1.50, Output: 9, CacheRead: 0.15}),
+	"opencode/gemini-3.5-flash-lite":          flat(Rate{Input: 0.30, Output: 2.50, CacheRead: 0.03}),
 	"opencode/gemini-3.6-flash": {
 		{Rate: zenGeminiFlashPromo},
 		{From: zenGeminiFlashPromoEnd, Rate: zenGeminiFlash},
