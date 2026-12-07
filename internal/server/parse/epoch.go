@@ -536,4 +536,9 @@ package parse
 // openrouter/google/gemini-3.7-flash from the flex endpoints' half price to the
 // standard $0.75/$3.75. Rebuild existing sessions to reprice them. No golden
 // fixture uses these models.
-const Epoch = 52
+//
+// Epoch 52 -> 53: price OpenCode Zen's new DeepSeek V4.1 Flash Ultra Fast
+// (opencode/deepseek-v4.1-flash-ultra-fast) at $1.20/$4.80 with $0.024 cached
+// input. Rebuild existing sessions so any already reported get a cost. No golden
+// fixture uses this model.
+const Epoch = 53
