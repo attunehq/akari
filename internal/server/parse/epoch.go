@@ -541,4 +541,9 @@ package parse
 // (opencode/deepseek-v4.1-flash-ultra-fast) at $1.20/$4.80 with $0.024 cached
 // input. Rebuild existing sessions so any already reported get a cost. No golden
 // fixture uses this model.
-const Epoch = 53
+//
+// Epoch 53 -> 54: price OpenCode Zen's Amazon Ergo 1.0 (opencode/amazon-ergo-1.0)
+// at $1.10/$3.30 with $0.033 cached input and $1.375 cache writes. Rebuild
+// existing sessions so any already reported get a cost. No golden fixture uses
+// this model.
+const Epoch = 54
