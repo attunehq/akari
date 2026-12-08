@@ -586,6 +586,10 @@ var table = map[string][]DatedRate{
 	// deepseek-v4-flash are no longer sold on Zen and keep their last rates. The
 	// GLM-5.3, DeepSeek V4.1 Flash, and Mistral Large 4 rates are discounts Zen
 	// publishes with no end date: when Zen drops one, add a dated window.
+	//
+	// Amazon Ergo 1.0 bills cache writes at 1.25x input. Verified 2026-12-08:
+	// https://opencode.ai/docs/zen
+	"opencode/amazon-ergo-1.0":  flat(Rate{Input: 1.10, Output: 3.30, CacheWrite: 1.375, CacheRead: 0.033}),
 	"opencode/claude-fable-5":   flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheRead: 1}),
 	"opencode/claude-fable-5-1": flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheRead: 0.25}),
 	"opencode/claude-fable-5-2": flat(Rate{Input: 8, Output: 40, CacheWrite: 10, CacheRead: 0.20}),
