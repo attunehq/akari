@@ -232,6 +232,13 @@ func (r *reducer) reduceCodex(region []byte, base int64) error {
 				}
 				r.addUsage(usage, offset)
 
+			// raw_response_completed is deliberately not a usage source. Since Codex
+			// 0.175.0 the requesting thread's rollout carries one per Guardian
+			// (auto-review) response, with the reviewer's model nested under
+			// "guardian". But each Guardian review also saves its own rollout, a
+			// subagent session whose token_count lines Akari already bills, so
+			// reading these too would charge every review twice.
+
 			case "agent_reasoning":
 				// The streamed reasoning summary. Current builds encrypt the reasoning
 				// items and drop their summaries, so this event text is usually the only
