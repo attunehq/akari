@@ -532,6 +532,8 @@ func TestGPT56DatedWindows(t *testing.T) {
 		// Gemini 3.7 Flash at the standard endpoint's rate, not flex's half price.
 		{"openrouter gemini 3.7 flash standard", "openrouter/google/gemini-3.7-flash", anytime, 0.75, 3.75, 0.041667, 0.075},
 		{"openrouter qwen3.8 max", "openrouter/qwen/qwen3.8-max", anytime, 2, 6, 2.50, 0.25},
+		{"openrouter qwen3.8 flash at alibaba's default endpoint", "openrouter/qwen/qwen3.8-flash", anytime, 0.113, 0.382, 0.177, 0.014},
+		{"openrouter glm-5.2 at z.ai's endpoint", "openrouter/z-ai/glm-5.2", anytime, 1.40, 4.40, 0, 0.26},
 		{"openrouter qwen3.8 max snapshot name", "openrouter/qwen/qwen3.8-max-0902", anytime, 2, 6, 2.50, 0.25},
 	}
 	for _, c := range cases {
@@ -926,7 +928,10 @@ func TestIsLongContext(t *testing.T) {
 		{"gpt qualified route shares the tier", "openai/gpt-5.6-sol", gpt, 272_001, 0, 0, true},
 		{"gpt launch window has no tier", "gpt-5.6-sol", time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), 300_000, 0, 0, false},
 		{"gpt tier survives the promotion end", "gpt-5.6-sol", gpt56SolPromoEnd, 272_001, 0, 0, true},
-		{"gpt openrouter route publishes no tier", "openrouter/openai/gpt-5.6-sol", gpt, 300_000, 0, 0, false},
+		{"gpt openrouter route shares the tier", "openrouter/openai/gpt-5.6-sol", gpt, 272_001, 0, 0, true},
+		{"gpt openrouter launch window has no tier", "openrouter/openai/gpt-5.6-sol", time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), 300_000, 0, 0, false},
+		{"openrouter grok tier", "openrouter/x-ai/grok-4.6", gpt, 200_001, 0, 0, true},
+		{"openrouter grok at the line", "openrouter/x-ai/grok-4.6", gpt, 200_000, 0, 0, false},
 		{"zen sol before its tier", "opencode/gpt-5.6-sol", gpt, 300_000, 0, 0, false},
 		{"zen sol tier", "opencode/gpt-5.6-sol", zenVerified, 272_001, 0, 0, true},
 		{"zen grok tier", "opencode/grok-4.6", gpt, 200_001, 0, 0, true},

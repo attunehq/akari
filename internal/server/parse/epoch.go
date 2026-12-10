@@ -558,4 +558,11 @@ package parse
 // google-ai-plan/ (OpenCode) and google-ai-ultra/ (pi) for the four models they
 // serve. Rebuild existing sessions so any already reported get a cost. No golden
 // fixture uses these models.
-const Epoch = 56
+//
+// Epoch 56 -> 57: price OpenRouter rows at the model maker's own endpoint there.
+// openrouter/z-ai/glm-5.2 moves to Z.AI's $1.40/$4.40 with $0.26 cached input,
+// openrouter/qwen/qwen3.8-flash to Alibaba's default $0.113/$0.382 with $0.014
+// cached input and $0.177 cache writes, and the GPT-5.6 Sol/Terra/Luna and
+// Grok 4.6 rows gain the long-context tiers OpenAI and xAI charge there. Rebuild
+// so past sessions on these routes are re-costed. No golden fixture uses them.
+const Epoch = 57

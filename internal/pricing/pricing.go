@@ -437,15 +437,14 @@ var table = map[string][]DatedRate{
 	// The direct OpenAI, OpenCode Zen, and OpenRouter GPT-5.6 routes do not share
 	// Codex's rates. The openai/ routes are OpenAI's own list price, so they carry
 	// the same dated windows and long-context tier as the unqualified slugs above
-	// rather than a flat current rate. OpenRouter serves these models only from
-	// OpenAI and its clouds at OpenAI's list price, so the openrouter/ entries
-	// follow the same dated windows. They carry no tier, so they price every
-	// request at the window's base rate. (OpenRouter's cheapest GPT-5.6 Sol
-	// endpoint is the half-price flex tier, which an earlier snapshot took for its
-	// list price; flex is opt-in per request, and Akari cannot see the tier.)
-	// Source: https://openrouter.ai/api/v1/models/openai/gpt-5.6-sol/endpoints,
-	// verified 2026-12-05. The opencode/ entries live in the OpenCode Zen block
-	// below.
+	// rather than a flat current rate. The openrouter/ entries use OpenAI's own
+	// endpoint on OpenRouter, which charges OpenAI's list price including the
+	// long-context tier, so they follow the same dated windows. (OpenRouter's
+	// cheapest GPT-5.6 Sol endpoint is the half-price flex tier, which an earlier
+	// snapshot took for its list price; flex is opt-in per request, and Akari
+	// cannot see the tier.) Source:
+	// https://openrouter.ai/api/v1/models/openai/gpt-5.6-sol/endpoints, verified
+	// 2026-12-10. The opencode/ entries live in the OpenCode Zen block below.
 	"openai/gpt-5.6": {
 		{Rate: Rate{Input: 5, Output: 30, Reasoning: 30, CacheWrite: 6.25, CacheRead: 0.50}},
 		{From: gpt56SolReprice, Rate: Rate{Input: 4, Output: 20, Reasoning: 20, CacheWrite: 5, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 8, Output: 30, Reasoning: 30, CacheWrite: 10, CacheRead: 0.80})},
@@ -466,16 +465,16 @@ var table = map[string][]DatedRate{
 	},
 	"openrouter/openai/gpt-5.6-sol": {
 		{Rate: Rate{Input: 5, Output: 30, CacheWrite: 6.25, CacheRead: 0.50}},
-		{From: gpt56SolReprice, Rate: Rate{Input: 4, Output: 20, CacheWrite: 5, CacheRead: 0.40}},
-		{From: gpt56SolPromoEnd, Rate: Rate{Input: 5, Output: 30, CacheWrite: 6.25, CacheRead: 0.50}},
+		{From: gpt56SolReprice, Rate: Rate{Input: 4, Output: 20, CacheWrite: 5, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 8, Output: 30, CacheWrite: 10, CacheRead: 0.80})},
+		{From: gpt56SolPromoEnd, Rate: Rate{Input: 5, Output: 30, CacheWrite: 6.25, CacheRead: 0.50}, Long: over(openaiLong, Rate{Input: 10, Output: 45, CacheWrite: 12.50, CacheRead: 1})},
 	},
 	"openrouter/openai/gpt-5.6-terra": {
 		{Rate: Rate{Input: 2.50, Output: 15, CacheWrite: 3.125, CacheRead: 0.25}},
-		{From: gpt56LunaTerraReprice, Rate: Rate{Input: 2, Output: 12, CacheWrite: 2.50, CacheRead: 0.20}},
+		{From: gpt56LunaTerraReprice, Rate: Rate{Input: 2, Output: 12, CacheWrite: 2.50, CacheRead: 0.20}, Long: over(openaiLong, Rate{Input: 4, Output: 18, CacheWrite: 5, CacheRead: 0.40})},
 	},
 	"openrouter/openai/gpt-5.6-luna": {
 		{Rate: Rate{Input: 1, Output: 6, CacheWrite: 1.25, CacheRead: 0.10}},
-		{From: gpt56LunaTerraReprice, Rate: Rate{Input: 0.20, Output: 1.20, CacheWrite: 0.25, CacheRead: 0.02}},
+		{From: gpt56LunaTerraReprice, Rate: Rate{Input: 0.20, Output: 1.20, CacheWrite: 0.25, CacheRead: 0.02}, Long: over(openaiLong, Rate{Input: 0.40, Output: 1.80, CacheWrite: 0.50, CacheRead: 0.04})},
 	},
 
 	// Provider-qualified coding models shared by pi and OpenCode. These rates are
@@ -514,16 +513,20 @@ var table = map[string][]DatedRate{
 	// free, so only cached reads carry a cache rate. The free Flash models
 	// (GLM-4.7-Flash, GLM-4.5-Flash) stay unlisted rather than priced at zero.
 	// Verified 2026-11-26: https://docs.z.ai/guides/overview/pricing
-	"zai/glm-5.1":             flat(Rate{Input: 1.40, Output: 4.40, CacheRead: 0.26}),
-	"zai/glm-5":               flat(Rate{Input: 1, Output: 3.20, CacheRead: 0.20}),
-	"zai/glm-4.7":             flat(Rate{Input: 0.60, Output: 2.20, CacheRead: 0.11}),
-	"zai/glm-4.7-flashx":      flat(Rate{Input: 0.07, Output: 0.40, CacheRead: 0.01}),
-	"zai/glm-4.6":             flat(Rate{Input: 0.60, Output: 2.20, CacheRead: 0.11}),
-	"zai/glm-4.5":             flat(Rate{Input: 0.60, Output: 2.20, CacheRead: 0.11}),
-	"zai/glm-4.5-x":           flat(Rate{Input: 2.20, Output: 8.90, CacheRead: 0.45}),
-	"zai/glm-4.5-air":         flat(Rate{Input: 0.20, Output: 1.10, CacheRead: 0.03}),
-	"zai/glm-4.5-airx":        flat(Rate{Input: 1.10, Output: 4.50, CacheRead: 0.22}),
-	"openrouter/z-ai/glm-5.2": flat(Rate{Input: 1.19, Output: 3.74, CacheRead: 0.221}),
+	"zai/glm-5.1":        flat(Rate{Input: 1.40, Output: 4.40, CacheRead: 0.26}),
+	"zai/glm-5":          flat(Rate{Input: 1, Output: 3.20, CacheRead: 0.20}),
+	"zai/glm-4.7":        flat(Rate{Input: 0.60, Output: 2.20, CacheRead: 0.11}),
+	"zai/glm-4.7-flashx": flat(Rate{Input: 0.07, Output: 0.40, CacheRead: 0.01}),
+	"zai/glm-4.6":        flat(Rate{Input: 0.60, Output: 2.20, CacheRead: 0.11}),
+	"zai/glm-4.5":        flat(Rate{Input: 0.60, Output: 2.20, CacheRead: 0.11}),
+	"zai/glm-4.5-x":      flat(Rate{Input: 2.20, Output: 8.90, CacheRead: 0.45}),
+	"zai/glm-4.5-air":    flat(Rate{Input: 0.20, Output: 1.10, CacheRead: 0.03}),
+	"zai/glm-4.5-airx":   flat(Rate{Input: 1.10, Output: 4.50, CacheRead: 0.22}),
+	// OpenRouter's GLM rows are Z.AI's own endpoint there, which charges Z.AI's
+	// list price. GLM-5.2 previously carried a cheaper third-party host's rate;
+	// corrected 2026-12-10 for all time. Source:
+	// https://openrouter.ai/api/v1/models/z-ai/glm-5.2/endpoints
+	"openrouter/z-ai/glm-5.2": flat(Rate{Input: 1.40, Output: 4.40, CacheRead: 0.26}),
 	"openrouter/z-ai/glm-5.3": flat(Rate{Input: 1.40, Output: 4.40, CacheRead: 0.26}),
 	"openrouter/z-ai/glm-5.3-flash": {
 		{Rate: Rate{Input: 0.075, Output: 0.25, CacheRead: 0.015}},
@@ -540,7 +543,9 @@ var table = map[string][]DatedRate{
 
 	// DeepSeek V4. OpenCode Zen matches the direct sticker rate for Flash but not
 	// its smaller direct cache-read rate. OpenCode Go and OpenRouter select
-	// different serving routes, so all four identities remain separate. The
+	// different serving routes, so all four identities remain separate. DeepSeek
+	// does not serve V4 on OpenRouter itself, so the openrouter/ rows keep the
+	// listed price from when they were added (see docs/maintenance.md). The
 	// opencode/ rows live in the OpenCode Zen block below.
 	"deepseek/deepseek-v4-flash":            flat(Rate{Input: 0.14, Output: 0.28, Reasoning: 0.28, CacheRead: 0.0028}),
 	"deepseek/deepseek-v4-pro":              flat(Rate{Input: 0.435, Output: 0.87, Reasoning: 0.87, CacheRead: 0.003625}),
@@ -573,7 +578,12 @@ var table = map[string][]DatedRate{
 	// 2026-12-06 for all time, like GPT-5.6 Sol above. Source:
 	// https://openrouter.ai/api/v1/models/google/gemini-3.7-flash/endpoints
 	"openrouter/google/gemini-3.7-flash": flat(Rate{Input: 0.75, Output: 3.75, CacheWrite: 0.041667, CacheRead: 0.075}),
-	"openrouter/qwen/qwen3.8-flash":      flat(Rate{Input: 0.15, Output: 0.47, CacheWrite: 0.20, CacheRead: 0.016}),
+	// OpenRouter's Qwen rows are Alibaba's own default endpoint there. For Qwen3.8
+	// Flash that is $0.113/$0.382 with $0.014 cached input and $0.177 cache
+	// writes; the row previously carried Alibaba's us-east-1 regional rate.
+	// Corrected 2026-12-10 for all time. Source:
+	// https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints
+	"openrouter/qwen/qwen3.8-flash": flat(Rate{Input: 0.113, Output: 0.382, CacheWrite: 0.177, CacheRead: 0.014}),
 	// OpenRouter now lists Qwen3.8 Max under the snapshot name qwen3.8-max-0902,
 	// at the same price; the bare name still routes. The MMDD suffix is not a
 	// date shape the normalizer strips, so the snapshot carries its own row.
@@ -777,11 +787,16 @@ var table = map[string][]DatedRate{
 	// misclassify it. Tiering needs per-request token counts first.
 	// Grok 4.7 has the same standard rate as 4.6 below 200k prompt tokens:
 	// https://docs.x.ai/developers/release-notes
-	"grok-4.6":                 flat(Rate{Input: 2, Output: 6, CacheRead: 0.50}),
-	"grok-4.7":                 flat(Rate{Input: 2, Output: 6, CacheRead: 0.50}),
-	"grok-4.5":                 flat(Rate{Input: 2, Output: 6, CacheRead: 0.30}),
-	"opencode-go/grok-4.6":     flat(Rate{Input: 2, Output: 6, Reasoning: 6, CacheRead: 0.50}),
-	"openrouter/x-ai/grok-4.6": flat(Rate{Input: 2, Output: 6, CacheRead: 0.50}),
+	"grok-4.6":             flat(Rate{Input: 2, Output: 6, CacheRead: 0.50}),
+	"grok-4.7":             flat(Rate{Input: 2, Output: 6, CacheRead: 0.50}),
+	"grok-4.5":             flat(Rate{Input: 2, Output: 6, CacheRead: 0.30}),
+	"opencode-go/grok-4.6": flat(Rate{Input: 2, Output: 6, Reasoning: 6, CacheRead: 0.50}),
+	// OpenRouter reports one usage record per request, so its Grok row can carry
+	// xAI's long-context tier, which xAI's own endpoint there charges. Verified
+	// 2026-12-10: https://openrouter.ai/api/v1/models/x-ai/grok-4.6/endpoints
+	"openrouter/x-ai/grok-4.6": {
+		{Rate: Rate{Input: 2, Output: 6, CacheRead: 0.50}, Long: over(200_000, Rate{Input: 4, Output: 12, CacheRead: 1})},
+	},
 	// Grok 4.3 and the Grok 4.20 models, an older and cheaper line that xAI
 	// still serves: $1.25/$2.50 with $0.20 cached input below 200k prompt
 	// tokens. The 4.20 IDs carry xAI's fixed release date (0309) as part of

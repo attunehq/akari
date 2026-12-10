@@ -78,9 +78,20 @@ Compare `internal/pricing/pricing.go` against the providers' official pricing
 pages: the URLs cited in that file (Anthropic, OpenAI, xAI), plus Z.AI for
 GLM and https://opencode.ai/docs/zen for the `opencode/` (OpenCode Zen) rows.
 Zen sells each model at one fixed price, so its rows are exact; mirror its
-token-billed chat models and watch its promotion end dates. OpenRouter's rows are
-its listed price per model, an estimate, because it routes each request to an
-upstream host the transcripts do not record. Add newly released models that Akari's supported clients can emit, add
+token-billed chat models and watch its promotion end dates.
+
+OpenRouter's rows are estimates, because it routes each request to an upstream
+host the transcripts do not record. Price each one at the model maker's own
+endpoint on OpenRouter (`https://openrouter.ai/api/v1/models/<id>/endpoints`):
+its standard tier, not flex, fast, or priority, and its default region rather
+than a regional variant, with every column it lists, long-context overrides
+included. Do not follow OpenRouter's headline price, which comes from the
+cheapest host of the day, moves often, and would re-cost every past session each
+time. When the maker does not serve the model on OpenRouter, use the listed price
+on the day the row is added and leave it unless the hosts change wholesale (as
+when MiniMax M2.7 moved to Groq alone).
+
+Add newly released models that Akari's supported clients can emit, add
 date-effective windows for reprices and promotions, and cite the source URL in
 a comment. Follow the existing table conventions (exact-match IDs, UTC-midnight
 boundaries), add a test row, and bump `parse.Epoch` in the same commit.
