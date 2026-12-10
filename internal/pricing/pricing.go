@@ -724,6 +724,9 @@ var table = map[string][]DatedRate{
 	"opencode/qwen3.8-max":       flat(Rate{Input: 2, Output: 6, CacheWrite: 2.50, CacheRead: 0.25}),
 	"opencode/glm-5.2":           flat(Rate{Input: 1.40, Output: 4.40, CacheRead: 0.26}),
 	"opencode/deepseek-v4-flash": flat(Rate{Input: 0.14, Output: 0.28, CacheRead: 0.028}),
+	// Qwen3.8 Omni Flash bills cache writes at the input rate. Verified 2026-12-10:
+	// https://opencode.ai/docs/zen
+	"opencode/qwen3.8-omni-flash": flat(Rate{Input: 0.113, Output: 0.382, CacheWrite: 0.113, CacheRead: 0.014}),
 
 	// xAI Grok, as served through the Grok CLI (grok.com accounts). The Grok
 	// reducer prefers turn_completed costUsdTicks when present (1 tick = 1e-10
