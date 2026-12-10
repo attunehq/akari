@@ -154,6 +154,19 @@ var (
 	zenGemini4Promo     = Rate{Input: 2, Output: 10, CacheRead: 0.10}
 )
 
+// Google's Gemini API list prices, standard paid tier, verified 2026-12-10:
+// https://ai.google.dev/gemini-api/docs/pricing
+// These models cache implicitly only, so there is no cache-write rate, and output
+// includes thinking tokens. Flash-Lite's hourly cache-storage fee is not a
+// per-token rate and is not modeled. Gemini 4 Argon is deprecated and Google
+// bills it at Carbon's rate.
+var (
+	googleGemini4Carbon     = Rate{Input: 4, Output: 20, CacheRead: 0.20}
+	googleGemini4Neon       = Rate{Input: 3, Output: 15, CacheRead: 0.15}
+	googleGemini4Hydrogen   = Rate{Input: 1.50, Output: 7.50, CacheRead: 0.075}
+	googleGemini35FlashLite = Rate{Input: 0.30, Output: 2.50, CacheRead: 0.03}
+)
+
 // openaiLong is the long-context cutoff every tiered OpenAI model shares: "Short
 // context: <=272K input tokens. Long context: >272K input tokens."
 // https://developers.openai.com/api/docs/pricing
@@ -569,6 +582,27 @@ var table = map[string][]DatedRate{
 	"openrouter/qwen/qwen3.8-max-0902": flat(Rate{Input: 2, Output: 6, CacheWrite: 2.50, CacheRead: 0.25}),
 	"opencode-go/qwen3.8-flash":        flat(Rate{Input: 0.15, Output: 0.47, Reasoning: 0.47, CacheWrite: 0.20, CacheRead: 0.016}),
 	"opencode-go/qwen3.8-max":          flat(Rate{Input: 2, Output: 6, Reasoning: 6, CacheWrite: 2.50, CacheRead: 0.25}),
+
+	// Google's own Gemini routes. "google" is the Gemini API key route in OpenCode
+	// and pi. "google-ai-plan" (OpenCode) and "google-ai-ultra" (pi) are Google AI
+	// plan sign-ins that bill these models to a subscription; like openai-codex,
+	// Akari values that usage at the API list price (pi records it as $0). The
+	// plan routes serve exactly these four models; gemini-flash-lite-latest is a
+	// moving alias with no price of its own and stays unpriced. Each route has
+	// its own keys because there are no unqualified gemini-* keys to fall back to.
+	"google/gemini-4-argon":                 flat(googleGemini4Carbon),
+	"google/gemini-4-carbon":                flat(googleGemini4Carbon),
+	"google/gemini-4-neon":                  flat(googleGemini4Neon),
+	"google/gemini-4-hydrogen":              flat(googleGemini4Hydrogen),
+	"google/gemini-3.5-flash-lite":          flat(googleGemini35FlashLite),
+	"google-ai-plan/gemini-4-carbon":        flat(googleGemini4Carbon),
+	"google-ai-plan/gemini-4-neon":          flat(googleGemini4Neon),
+	"google-ai-plan/gemini-4-hydrogen":      flat(googleGemini4Hydrogen),
+	"google-ai-plan/gemini-3.5-flash-lite":  flat(googleGemini35FlashLite),
+	"google-ai-ultra/gemini-4-carbon":       flat(googleGemini4Carbon),
+	"google-ai-ultra/gemini-4-neon":         flat(googleGemini4Neon),
+	"google-ai-ultra/gemini-4-hydrogen":     flat(googleGemini4Hydrogen),
+	"google-ai-ultra/gemini-3.5-flash-lite": flat(googleGemini35FlashLite),
 
 	// OpenCode Zen (provider "opencode"), OpenCode's pay-as-you-go gateway. Zen
 	// sells each model at one fixed price, with no routing to cheaper hosts, so

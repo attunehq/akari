@@ -551,4 +551,11 @@ package parse
 // (opencode/qwen3.8-omni-flash) at $0.113/$0.382 with $0.014 cached input and
 // $0.113 cache writes. Rebuild existing sessions so any already reported get a
 // cost. No golden fixture uses this model.
-const Epoch = 55
+//
+// Epoch 55 -> 56: price Google's own Gemini routes at Google's Gemini API list
+// prices: google/ (Gemini API key, OpenCode and pi) for Gemini 4 Argon, Carbon,
+// Neon, Hydrogen and Gemini 3.5 Flash-Lite, and the Google AI plan sign-ins
+// google-ai-plan/ (OpenCode) and google-ai-ultra/ (pi) for the four models they
+// serve. Rebuild existing sessions so any already reported get a cost. No golden
+// fixture uses these models.
+const Epoch = 56
