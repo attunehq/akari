@@ -362,6 +362,11 @@ func TestProviderSpecificRates(t *testing.T) {
 		{"opencode/deepseek-v4.1-flash-ultra-fast", 1.20, 4.80, 0.024},
 		{"opencode/amazon-ergo-1.0", 1.10, 3.30, 0.033},
 		{"opencode/qwen3.8-omni-flash", 0.113, 0.382, 0.014},
+		{"google/gemini-4-argon", 4, 20, 0.20},
+		{"google/gemini-4-neon", 3, 15, 0.15},
+		{"google-ai-plan/gemini-4-carbon", 4, 20, 0.20},
+		{"google-ai-plan/gemini-3.5-flash-lite", 0.30, 2.50, 0.03},
+		{"google-ai-ultra/gemini-4-hydrogen", 1.50, 7.50, 0.075},
 		{"opencode/claude-opus-5-5", 4, 20, 0.20},
 		{"opencode/kimi-k3.1-pro", 2, 10, 0.20},
 		{"opencode/kimi-k2.5", 0.60, 3, 0.10},
@@ -586,6 +591,7 @@ func TestUnlistedModelsAreUnknown(t *testing.T) {
 		"grok-build", "grok-build-0.2", "openrouter/x-ai/grok-build-0.1",
 		"grok-4.7-latest", "grok-4.20", "grok-4.20-reasoning", // moving aliases and dateless 4.20 names
 		"zai/glm-4.7-flash", "zai/glm-4.5-flash", // free tiers
+		"google-ai-plan/gemini-flash-lite-latest", "gemini-4-carbon", // moving alias; no unqualified Gemini keys
 		"openrouter/z-ai/glm-5.4", "opencode-go/glm-5.4", // routers do not inherit Z.AI's direct rate
 		"openrouter/z-ai/glm-5.1", "opencode/glm-5", // routers do not inherit Z.AI's direct rate
 	} {
