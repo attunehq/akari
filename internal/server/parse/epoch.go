@@ -546,4 +546,9 @@ package parse
 // at $1.10/$3.30 with $0.033 cached input and $1.375 cache writes. Rebuild
 // existing sessions so any already reported get a cost. No golden fixture uses
 // this model.
-const Epoch = 54
+//
+// Epoch 54 -> 55: price OpenCode Zen's Qwen3.8 Omni Flash
+// (opencode/qwen3.8-omni-flash) at $0.113/$0.382 with $0.014 cached input and
+// $0.113 cache writes. Rebuild existing sessions so any already reported get a
+// cost. No golden fixture uses this model.
+const Epoch = 55
