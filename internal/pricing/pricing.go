@@ -154,18 +154,54 @@ var (
 	zenGemini4Promo     = Rate{Input: 2, Output: 10, CacheRead: 0.10}
 )
 
-// Google's Gemini API list prices, standard paid tier, verified 2026-12-10:
+// Google's Gemini API list prices, standard paid tier, verified 2026-12-11:
 // https://ai.google.dev/gemini-api/docs/pricing
 // These models cache implicitly only, so there is no cache-write rate, and output
-// includes thinking tokens. Flash-Lite's hourly cache-storage fee is not a
-// per-token rate and is not modeled. Gemini 4 Argon is deprecated and Google
-// bills it at Carbon's rate.
+// includes thinking tokens. Hourly cache-storage fees are not a per-token rate
+// and are not modeled. Gemini 4 Argon is deprecated and Google bills it at
+// Carbon's rate.
+//
+// Gemini 4 Carbon launched at an introductory $2/$10 "through November 30, 2026"
+// (https://ai.google.dev/gemini-api/docs/changelog, November 10 and December 1
+// entries). Google never published the introductory cached-input rate; Akari
+// keeps Carbon's 5% cache-read ratio, which is also the rate OpenCode Zen charged
+// for Carbon during the same promotion. Argon's introductory period ended on the
+// same date, but Google never published its rate, so Argon stays at the standard
+// price for all time.
+//
+// Gemini 3.6 and 3.8 Flash list $0.75/$3.75 "through December 31, 2026" and
+// $1.50/$7.50 "starting January 1, 2027". Gemini 3.7 Flash is deprecated and its
+// API requests route to and bill as 3.8 Flash
+// (https://ai.google.dev/gemini-api/docs/deprecations).
 var (
-	googleGemini4Carbon     = Rate{Input: 4, Output: 20, CacheRead: 0.20}
-	googleGemini4Neon       = Rate{Input: 3, Output: 15, CacheRead: 0.15}
-	googleGemini4Hydrogen   = Rate{Input: 1.50, Output: 7.50, CacheRead: 0.075}
-	googleGemini35FlashLite = Rate{Input: 0.30, Output: 2.50, CacheRead: 0.03}
+	googleGemini4IntroEnd     = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	googleGeminiFlashIntroEnd = time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	googleGemini4Carbon      = Rate{Input: 4, Output: 20, CacheRead: 0.20}
+	googleGemini4CarbonIntro = Rate{Input: 2, Output: 10, CacheRead: 0.10}
+	googleGeminiFlash        = Rate{Input: 1.50, Output: 7.50, CacheRead: 0.15}
+	googleGeminiFlashIntro   = Rate{Input: 0.75, Output: 3.75, CacheRead: 0.075}
+	googleGemini4Neon        = Rate{Input: 3, Output: 15, CacheRead: 0.15}
+	googleGemini4Hydrogen    = Rate{Input: 1.50, Output: 7.50, CacheRead: 0.075}
+	googleGemini35FlashLite  = Rate{Input: 0.30, Output: 2.50, CacheRead: 0.03}
 )
+
+// googleCarbon is Gemini 4 Carbon's price history on every Google route.
+func googleCarbon() []DatedRate {
+	return []DatedRate{
+		{Rate: googleGemini4CarbonIntro},
+		{From: googleGemini4IntroEnd, Rate: googleGemini4Carbon},
+	}
+}
+
+// googleFlash is Gemini 3.6, 3.7, and 3.8 Flash's price history on Google's own
+// API: the introductory rate through 2026, then the standard rate.
+func googleFlash() []DatedRate {
+	return []DatedRate{
+		{Rate: googleGeminiFlashIntro},
+		{From: googleGeminiFlashIntroEnd, Rate: googleGeminiFlash},
+	}
+}
 
 // openaiLong is the long-context cutoff every tiered OpenAI model shares: "Short
 // context: <=272K input tokens. Long context: >272K input tokens."
@@ -571,7 +607,6 @@ var table = map[string][]DatedRate{
 		{From: openrouterMiniMaxGroq, Rate: Rate{Input: 0.60, Output: 1.80}},
 	},
 	"opencode-go/minimax-m2.7": flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.06}),
-	"google/gemini-3.7-flash":  flat(Rate{Input: 0.75, Output: 3.75, CacheRead: 0.075}),
 	// OpenRouter serves Gemini 3.7 Flash from Google at $0.75/$3.75 (cached
 	// $0.075, cache write $0.041667). Akari first priced it at half that, the
 	// opt-in "flex" endpoints' rate, which ordinary requests do not get; corrected
@@ -601,18 +636,34 @@ var table = map[string][]DatedRate{
 	// moving alias with no price of its own and stays unpriced. Each route has
 	// its own keys because there are no unqualified gemini-* keys to fall back to.
 	"google/gemini-4-argon":                 flat(googleGemini4Carbon),
-	"google/gemini-4-carbon":                flat(googleGemini4Carbon),
+	"google/gemini-4-carbon":                googleCarbon(),
 	"google/gemini-4-neon":                  flat(googleGemini4Neon),
 	"google/gemini-4-hydrogen":              flat(googleGemini4Hydrogen),
 	"google/gemini-3.5-flash-lite":          flat(googleGemini35FlashLite),
-	"google-ai-plan/gemini-4-carbon":        flat(googleGemini4Carbon),
+	"google/gemini-3.6-flash":               googleFlash(),
+	"google/gemini-3.7-flash":               googleFlash(),
+	"google/gemini-3.8-flash":               googleFlash(),
+	"google-ai-plan/gemini-4-carbon":        googleCarbon(),
 	"google-ai-plan/gemini-4-neon":          flat(googleGemini4Neon),
 	"google-ai-plan/gemini-4-hydrogen":      flat(googleGemini4Hydrogen),
 	"google-ai-plan/gemini-3.5-flash-lite":  flat(googleGemini35FlashLite),
-	"google-ai-ultra/gemini-4-carbon":       flat(googleGemini4Carbon),
+	"google-ai-ultra/gemini-4-carbon":       googleCarbon(),
 	"google-ai-ultra/gemini-4-neon":         flat(googleGemini4Neon),
 	"google-ai-ultra/gemini-4-hydrogen":     flat(googleGemini4Hydrogen),
 	"google-ai-ultra/gemini-3.5-flash-lite": flat(googleGemini35FlashLite),
+	// Older models still on Google's pricing page and in OpenCode's and pi's
+	// Gemini API catalogs. Text, image, and video input rates; audio input costs
+	// more and is not modeled. Gemini 3.1 Pro charges its higher tier on prompts
+	// "> 200k tokens", and the -customtools variant shares its price.
+	"google/gemini-3.1-pro-preview": {
+		{Rate: Rate{Input: 2, Output: 12, CacheRead: 0.20}, Long: over(200_000, Rate{Input: 4, Output: 18, CacheRead: 0.40})},
+	},
+	"google/gemini-3.1-pro-preview-customtools": {
+		{Rate: Rate{Input: 2, Output: 12, CacheRead: 0.20}, Long: over(200_000, Rate{Input: 4, Output: 18, CacheRead: 0.40})},
+	},
+	"google/gemini-3-flash-preview": flat(Rate{Input: 0.50, Output: 3, CacheRead: 0.05}),
+	"google/gemini-3.1-flash-lite":  flat(Rate{Input: 0.25, Output: 1.50, CacheRead: 0.025}),
+	"google/gemini-2.5-flash-lite":  flat(Rate{Input: 0.10, Output: 0.40, CacheRead: 0.01}),
 
 	// OpenCode Zen (provider "opencode"), OpenCode's pay-as-you-go gateway. Zen
 	// sells each model at one fixed price, with no routing to cheaper hosts, so
@@ -792,10 +843,13 @@ var table = map[string][]DatedRate{
 	"grok-4.5":             flat(Rate{Input: 2, Output: 6, CacheRead: 0.30}),
 	"opencode-go/grok-4.6": flat(Rate{Input: 2, Output: 6, Reasoning: 6, CacheRead: 0.50}),
 	// OpenRouter reports one usage record per request, so its Grok row can carry
-	// xAI's long-context tier, which xAI's own endpoint there charges. Verified
-	// 2026-12-10: https://openrouter.ai/api/v1/models/x-ai/grok-4.6/endpoints
+	// xAI's long-context tier, which xAI's own endpoint there charges from 200K
+	// prompt tokens inclusive (xAI: "≥ 200k tokens"; OpenRouter:
+	// min_prompt_tokens 200000). Verified 2026-12-11:
+	// https://openrouter.ai/api/v1/models/x-ai/grok-4.6/endpoints and
+	// https://docs.x.ai/developers/pricing
 	"openrouter/x-ai/grok-4.6": {
-		{Rate: Rate{Input: 2, Output: 6, CacheRead: 0.50}, Long: over(200_000, Rate{Input: 4, Output: 12, CacheRead: 1})},
+		{Rate: Rate{Input: 2, Output: 6, CacheRead: 0.50}, Long: &LongContext{MinPrompt: 200_000, Rate: Rate{Input: 4, Output: 12, CacheRead: 1}}},
 	},
 	// Grok 4.3 and the Grok 4.20 models, an older and cheaper line that xAI
 	// still serves: $1.25/$2.50 with $0.20 cached input below 200k prompt
