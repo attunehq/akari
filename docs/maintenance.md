@@ -75,10 +75,13 @@ On top of that, the agent checks what Dependabot cannot:
 ## Model releases and pricing
 
 Compare `internal/pricing/pricing.go` against the providers' official pricing
-pages: the URLs cited in that file (Anthropic, OpenAI, xAI), plus Z.AI for
-GLM and https://opencode.ai/docs/zen for the `opencode/` (OpenCode Zen) rows.
+pages: the URLs cited in that file (Anthropic, OpenAI, xAI, Google), plus Z.AI
+for GLM and https://opencode.ai/docs/zen for the `opencode/` (OpenCode Zen) rows.
 Zen sells each model at one fixed price, so its rows are exact; mirror its
-token-billed chat models and watch its promotion end dates.
+token-billed chat models and watch its promotion end dates. The `opencode-go/`
+(OpenCode Go) rows mirror the paid chat models in OpenCode's own Go catalog,
+https://opencode.ai/inference/go/v1/models, which its Go docs page links as the
+current model list.
 
 OpenRouter's rows are estimates, because it routes each request to an upstream
 host the transcripts do not record. Price each one at the model maker's own
