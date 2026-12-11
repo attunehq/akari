@@ -364,7 +364,7 @@ func TestProviderSpecificRates(t *testing.T) {
 		{"opencode/qwen3.8-omni-flash", 0.113, 0.382, 0.014},
 		{"google/gemini-4-argon", 4, 20, 0.20},
 		{"google/gemini-4-neon", 3, 15, 0.15},
-		{"google-ai-plan/gemini-4-carbon", 4, 20, 0.20},
+		{"google-ai-plan/gemini-4-neon", 3, 15, 0.15},
 		{"google-ai-plan/gemini-3.5-flash-lite", 0.30, 2.50, 0.03},
 		{"google-ai-ultra/gemini-4-hydrogen", 1.50, 7.50, 0.075},
 		{"opencode/claude-opus-5-5", 4, 20, 0.20},
@@ -930,8 +930,11 @@ func TestIsLongContext(t *testing.T) {
 		{"gpt tier survives the promotion end", "gpt-5.6-sol", gpt56SolPromoEnd, 272_001, 0, 0, true},
 		{"gpt openrouter route shares the tier", "openrouter/openai/gpt-5.6-sol", gpt, 272_001, 0, 0, true},
 		{"gpt openrouter launch window has no tier", "openrouter/openai/gpt-5.6-sol", time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), 300_000, 0, 0, false},
-		{"openrouter grok tier", "openrouter/x-ai/grok-4.6", gpt, 200_001, 0, 0, true},
-		{"openrouter grok at the line", "openrouter/x-ai/grok-4.6", gpt, 200_000, 0, 0, false},
+		{"openrouter grok at the line pays the tier", "openrouter/x-ai/grok-4.6", gpt, 200_000, 0, 0, true},
+		{"openrouter grok one under", "openrouter/x-ai/grok-4.6", gpt, 199_999, 0, 0, false},
+		{"zen grok at the line", "opencode/grok-4.6", gpt, 200_000, 0, 0, false},
+		{"gemini 3.1 pro at the line", "google/gemini-3.1-pro-preview", gpt, 200_000, 0, 0, false},
+		{"gemini 3.1 pro one over", "google/gemini-3.1-pro-preview", gpt, 200_001, 0, 0, true},
 		{"zen sol before its tier", "opencode/gpt-5.6-sol", gpt, 300_000, 0, 0, false},
 		{"zen sol tier", "opencode/gpt-5.6-sol", zenVerified, 272_001, 0, 0, true},
 		{"zen grok tier", "opencode/grok-4.6", gpt, 200_001, 0, 0, true},
@@ -1200,6 +1203,38 @@ func TestCacheSavingsLongContext(t *testing.T) {
 	long := CacheSavings("gpt-5.6-sol", launch, Tier{LongContext: true}, 1_000_000, 0, 0)
 	if short != long {
 		t.Errorf("launch savings differ by tier: short %v long %v, want equal (no launch tier)", short, long)
+	}
+}
+
+// TestGoogleGeminiWindows pins the introductory windows on Google's own Gemini
+// routes: Carbon's ended November 30, 2026 and the Flash line's ends December
+// 31, 2026, each at a UTC-midnight boundary.
+func TestGoogleGeminiWindows(t *testing.T) {
+	cases := []struct {
+		name                  string
+		model                 string
+		at                    time.Time
+		input, output, cached float64
+	}{
+		{"carbon introductory", "google/gemini-4-carbon", googleGemini4IntroEnd.Add(-time.Nanosecond), 2, 10, 0.10},
+		{"carbon standard", "google/gemini-4-carbon", googleGemini4IntroEnd, 4, 20, 0.20},
+		{"carbon plan route introductory", "google-ai-plan/gemini-4-carbon", anytime, 2, 10, 0.10},
+		{"carbon ultra route standard", "google-ai-ultra/gemini-4-carbon", googleGemini4IntroEnd, 4, 20, 0.20},
+		{"argon has no published introductory rate", "google/gemini-4-argon", anytime, 4, 20, 0.20},
+		{"3.8 flash introductory", "google/gemini-3.8-flash", googleGeminiFlashIntroEnd.Add(-time.Nanosecond), 0.75, 3.75, 0.075},
+		{"3.8 flash standard", "google/gemini-3.8-flash", googleGeminiFlashIntroEnd, 1.50, 7.50, 0.15},
+		{"3.7 flash bills as 3.8 flash", "google/gemini-3.7-flash", googleGeminiFlashIntroEnd, 1.50, 7.50, 0.15},
+		{"3.6 flash introductory", "google/gemini-3.6-flash", anytime, 0.75, 3.75, 0.075},
+		{"3.1 pro short prompt", "google/gemini-3.1-pro-preview-customtools", anytime, 2, 12, 0.20},
+		{"3 flash preview", "google/gemini-3-flash-preview", anytime, 0.50, 3, 0.05},
+		{"3.1 flash-lite", "google/gemini-3.1-flash-lite", anytime, 0.25, 1.50, 0.025},
+		{"2.5 flash-lite", "google/gemini-2.5-flash-lite", anytime, 0.10, 0.40, 0.01},
+	}
+	for _, c := range cases {
+		r, ok := RateAt(c.model, c.at)
+		if !ok || r.Input != c.input || r.Output != c.output || r.CacheRead != c.cached || r.CacheWrite != 0 {
+			t.Errorf("%s: %s rate = %+v (ok=%v), want %v/%v cached %v, no cache write", c.name, c.model, r, ok, c.input, c.output, c.cached)
+		}
 	}
 }
 

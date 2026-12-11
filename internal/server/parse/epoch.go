@@ -565,4 +565,14 @@ package parse
 // cached input and $0.177 cache writes, and the GPT-5.6 Sol/Terra/Luna and
 // Grok 4.6 rows gain the long-context tiers OpenAI and xAI charge there. Rebuild
 // so past sessions on these routes are re-costed. No golden fixture uses them.
-const Epoch = 57
+//
+// Epoch 57 -> 58: give Google's own Gemini routes their dated windows. Gemini 4
+// Carbon (google/, google-ai-plan/, google-ai-ultra/) was $2/$10 with $0.10
+// cached input through 2026-11-30 and $4/$20 after; google/gemini-3.6-flash,
+// -3.7-flash and -3.8-flash are $0.75/$3.75 through 2026 and $1.50/$7.50 from
+// 2027-01-01. Price google/gemini-3.1-pro-preview (and -customtools, with a tier
+// over 200K prompt tokens), gemini-3-flash-preview, gemini-3.1-flash-lite and
+// gemini-2.5-flash-lite. openrouter/x-ai/grok-4.6's long-context tier now starts
+// at exactly 200K prompt tokens rather than one past it. Rebuild so past sessions
+// on these routes are re-costed. No golden fixture uses them.
+const Epoch = 58
