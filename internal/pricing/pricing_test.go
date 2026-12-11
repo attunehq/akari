@@ -594,7 +594,9 @@ func TestUnlistedModelsAreUnknown(t *testing.T) {
 		"grok-4.7-latest", "grok-4.20", "grok-4.20-reasoning", // moving aliases and dateless 4.20 names
 		"zai/glm-4.7-flash", "zai/glm-4.5-flash", // free tiers
 		"google-ai-plan/gemini-flash-lite-latest", "gemini-4-carbon", // moving alias; no unqualified Gemini keys
-		"openrouter/z-ai/glm-5.4", "opencode-go/glm-5.4", // routers do not inherit Z.AI's direct rate
+		"openrouter/z-ai/glm-5.4", "opencode-go/glm-5.5", // routers do not inherit Z.AI's direct rate
+		"opencode-go/beam-contributor", "opencode-go/subq-savant-1.4-free", // Go's free models
+		"opencode-go/gemini-decision-1", "opencode-go/text-embedding-3-small", // not chat models
 		"openrouter/z-ai/glm-5.1", "opencode/glm-5", // routers do not inherit Z.AI's direct rate
 	} {
 		if r, ok := RateAt(model, anytime); ok {
@@ -1235,6 +1237,31 @@ func TestGoogleGeminiWindows(t *testing.T) {
 		if !ok || r.Input != c.input || r.Output != c.output || r.CacheRead != c.cached || r.CacheWrite != 0 {
 			t.Errorf("%s: %s rate = %+v (ok=%v), want %v/%v cached %v, no cache write", c.name, c.model, r, ok, c.input, c.output, c.cached)
 		}
+	}
+}
+
+// TestOpenCodeGoRates pins a sample of OpenCode Go's catalog prices, including
+// a cache write and a long-context tier.
+func TestOpenCodeGoRates(t *testing.T) {
+	cases := []struct {
+		model                             string
+		input, output, cacheWrite, cached float64
+	}{
+		{"opencode-go/glm-5.4", 1.40, 4.40, 0, 0.26},
+		{"opencode-go/minimax-m4", 0.80, 3.10, 0, 0.05},
+		{"opencode-go/kimi-k3", 3, 15, 3, 0.30},
+		{"opencode-go/qwen4-max", 1.50, 4.50, 1.875, 0.075},
+		{"opencode-go/gpt-6-luna", 0.10, 0.50, 0.125, 0.01},
+	}
+	for _, c := range cases {
+		r, ok := RateAt(c.model, anytime)
+		if !ok || r.Input != c.input || r.Output != c.output || r.Reasoning != c.output || r.CacheWrite != c.cacheWrite || r.CacheRead != c.cached {
+			t.Errorf("%s rate = %+v (ok=%v), want %v/%v write %v cached %v", c.model, r, ok, c.input, c.output, c.cacheWrite, c.cached)
+		}
+	}
+	// Qwen3.7 Plus prices the whole request at its higher tier past 256K.
+	if !IsLongContext("opencode-go/qwen3.7-plus", anytime, 256_001, 0, 0) || IsLongContext("opencode-go/qwen3.7-plus", anytime, 256_000, 0, 0) {
+		t.Errorf("qwen3.7-plus long-context boundary is not 256K exclusive")
 	}
 }
 

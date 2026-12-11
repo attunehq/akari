@@ -575,4 +575,14 @@ package parse
 // gemini-2.5-flash-lite. openrouter/x-ai/grok-4.6's long-context tier now starts
 // at exactly 200K prompt tokens rather than one past it. Rebuild so past sessions
 // on these routes are re-costed. No golden fixture uses them.
-const Epoch = 58
+//
+// Epoch 58 -> 59: price OpenCode Go's paid chat catalog from
+// https://opencode.ai/inference/go/v1/models: claude-haiku-5-5,
+// deepseek-v4.1-flash, gemini-4-argon, glm-5.4, gpt-5.6-luna, gpt-6-luna,
+// grok-4.7 (tier over 200K), hy4, hy4-flash, kimi-k3.1-pro, longcat-2.5,
+// mimo-v2.6-flash, mimo-v2.6-pro, minimax-m3 (tier over 512K),
+// minimax-m3.1-flash, minimax-m4, muse-spark-1.2/1.3-contributor, qwen3.7-plus
+// (tier over 256K), qwen4-max and step-5, all under opencode-go/; and give
+// opencode-go/kimi-k3 its $3 cache-write rate. Rebuild so past Go sessions are
+// re-costed. No golden fixture uses these models.
+const Epoch = 59

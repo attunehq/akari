@@ -596,7 +596,7 @@ var table = map[string][]DatedRate{
 	"kimi-coding/kimi-for-coding":           flat(Rate{Input: 0.95, Output: 4, CacheRead: 0.19}),
 	"kimi-coding/kimi-for-coding-highspeed": flat(Rate{Input: 1.90, Output: 8, CacheRead: 0.38}),
 	"openrouter/moonshotai/kimi-k3":         flat(Rate{Input: 3, Output: 15, CacheRead: 0.30}),
-	"opencode-go/kimi-k3":                   flat(Rate{Input: 3, Output: 15, Reasoning: 15, CacheRead: 0.30}),
+	"opencode-go/kimi-k3":                   flat(Rate{Input: 3, Output: 15, Reasoning: 15, CacheWrite: 3, CacheRead: 0.30}),
 	"minimax/minimax-m2.7":                  flat(Rate{Input: 0.30, Output: 1.20, CacheWrite: 0.375, CacheRead: 0.06}),
 	// OpenRouter now serves MiniMax M2.7 only through Groq, at $0.60/$1.80 with no
 	// cached-input rate. When the route changed is not published, so the window
@@ -627,6 +627,47 @@ var table = map[string][]DatedRate{
 	"openrouter/qwen/qwen3.8-max-0902": flat(Rate{Input: 2, Output: 6, CacheWrite: 2.50, CacheRead: 0.25}),
 	"opencode-go/qwen3.8-flash":        flat(Rate{Input: 0.15, Output: 0.47, Reasoning: 0.47, CacheWrite: 0.20, CacheRead: 0.016}),
 	"opencode-go/qwen3.8-max":          flat(Rate{Input: 2, Output: 6, Reasoning: 6, CacheWrite: 2.50, CacheRead: 0.25}),
+
+	// OpenCode Go (provider "opencode-go"), OpenCode's subscription gateway. Go
+	// publishes one per-token price per model, the same on every Go plan, which is
+	// what its usage limits draw down; Akari values Go usage at that price the way
+	// it values ChatGPT-plan usage at OpenAI's. Source: OpenCode's own Go catalog,
+	// https://opencode.ai/inference/go/v1/models, verified 2026-12-11 (the Go docs
+	// page, https://opencode.ai/docs/console/go/, links it as "the current list of
+	// models"). Long-context tiers follow its "context gt N" overrides. Go doubles
+	// DeepSeek V4 Pro and V4.1 Flash on weekdays 01:00-04:00 and 06:00-10:00 UTC;
+	// the table has no time-of-day dimension, so those hours price at the base
+	// rate. Free and contributor-free models, and decision and embedding models,
+	// are left unpriced.
+	"opencode-go/claude-haiku-5-5":    flat(Rate{Input: 0.10, Output: 0.50, Reasoning: 0.50, CacheWrite: 0.125, CacheRead: 0.01}),
+	"opencode-go/deepseek-v4.1-flash": flat(Rate{Input: 0.15, Output: 0.60, Reasoning: 0.60, CacheRead: 0.003}),
+	"opencode-go/gemini-4-argon":      flat(Rate{Input: 4, Output: 20, Reasoning: 20, CacheRead: 0.20}),
+	"opencode-go/glm-5.4":             flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
+	"opencode-go/gpt-5.6-luna":        flat(Rate{Input: 0.20, Output: 1.20, Reasoning: 1.20, CacheWrite: 0.25, CacheRead: 0.02}),
+	"opencode-go/gpt-6-luna":          flat(Rate{Input: 0.10, Output: 0.50, Reasoning: 0.50, CacheWrite: 0.125, CacheRead: 0.01}),
+	"opencode-go/grok-4.7": {
+		{Rate: Rate{Input: 2, Output: 6, Reasoning: 6, CacheRead: 0.50}, Long: over(200_000, Rate{Input: 4, Output: 12, Reasoning: 12, CacheRead: 1})},
+	},
+	"opencode-go/hy4":             flat(Rate{Input: 0.834, Output: 2.501, Reasoning: 2.501, CacheRead: 0.042}),
+	"opencode-go/hy4-flash":       flat(Rate{Input: 0.07, Output: 0.281, Reasoning: 0.281, CacheRead: 0.003}),
+	"opencode-go/kimi-k3.1-pro":   flat(Rate{Input: 2, Output: 10, Reasoning: 10, CacheWrite: 2, CacheRead: 0.20}),
+	"opencode-go/longcat-2.5":     flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.006}),
+	"opencode-go/mimo-v2.6-flash": flat(Rate{Input: 0.14, Output: 0.28, Reasoning: 0.28, CacheRead: 0.0028}),
+	"opencode-go/mimo-v2.6-pro":   flat(Rate{Input: 0.435, Output: 0.87, Reasoning: 0.87, CacheRead: 0.003625}),
+	"opencode-go/minimax-m3": {
+		{Rate: Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.06}, Long: over(512_000, Rate{Input: 0.60, Output: 2.40, Reasoning: 2.40, CacheRead: 0.12})},
+	},
+	"opencode-go/minimax-m3.1-flash":         flat(Rate{Input: 0.15, Output: 0.60, Reasoning: 0.60, CacheRead: 0.015}),
+	"opencode-go/minimax-m4":                 flat(Rate{Input: 0.80, Output: 3.10, Reasoning: 3.10, CacheRead: 0.05}),
+	"opencode-go/muse-spark-1.2-contributor": flat(Rate{Input: 0.10, Output: 0.20, Reasoning: 0.20, CacheRead: 0.002}),
+	"opencode-go/muse-spark-1.3-contributor": flat(Rate{Input: 0.10, Output: 0.20, Reasoning: 0.20, CacheRead: 0.002}),
+	"opencode-go/qwen3.7-plus": {
+		{Rate: Rate{Input: 0.40, Output: 1.60, Reasoning: 1.60, CacheWrite: 0.50, CacheRead: 0.04}, Long: over(256_000, Rate{Input: 1.20, Output: 4.80, Reasoning: 4.80, CacheWrite: 1.50, CacheRead: 0.12})},
+	},
+	// Go lists Qwen4 Max's 5-minute cache write ($1.875) and 1-hour write ($3).
+	// OpenCode records no write duration, so the 5-minute rate is the write rate.
+	"opencode-go/qwen4-max": flat(Rate{Input: 1.50, Output: 4.50, Reasoning: 4.50, CacheWrite: 1.875, CacheRead: 0.075}),
+	"opencode-go/step-5":    flat(Rate{Input: 1, Output: 2.70, Reasoning: 2.70, CacheRead: 0.10}),
 
 	// Google's own Gemini routes. "google" is the Gemini API key route in OpenCode
 	// and pi. "google-ai-plan" (OpenCode) and "google-ai-ultra" (pi) are Google AI
