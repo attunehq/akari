@@ -1331,3 +1331,40 @@ func TestGPT63AstraAndOpenRouterGPT6(t *testing.T) {
 		}
 	}
 }
+
+// TestGoogleGemini4PaidCacheWrites pins Google's January 12, 2027 change: every
+// Gemini 4 model on every Google route starts charging cache writes at 1.25x
+// input, while Gemini 3.x and the OpenCode resellers keep free writes.
+func TestGoogleGemini4PaidCacheWrites(t *testing.T) {
+	before := googleGemini4PaidWrites.Add(-time.Nanosecond)
+	cases := []struct {
+		model              string
+		input, write, read float64
+	}{
+		{"google/gemini-4-carbon", 4, 5, 0.20},
+		{"google-ai-plan/gemini-4-carbon", 4, 5, 0.20},
+		{"google-ai-ultra/gemini-4-carbon", 4, 5, 0.20},
+		{"google/gemini-4-argon", 4, 5, 0.20},
+		{"google/gemini-4-neon", 3, 3.75, 0.15},
+		{"google-ai-plan/gemini-4-neon", 3, 3.75, 0.15},
+		{"google-ai-ultra/gemini-4-neon", 3, 3.75, 0.15},
+		{"google/gemini-4-hydrogen", 1.50, 1.875, 0.075},
+		{"google-ai-plan/gemini-4-hydrogen", 1.50, 1.875, 0.075},
+		{"google-ai-ultra/gemini-4-hydrogen", 1.50, 1.875, 0.075},
+	}
+	for _, c := range cases {
+		r, ok := RateAt(c.model, before)
+		if !ok || r.Input != c.input || r.CacheWrite != 0 || r.CacheRead != c.read {
+			t.Errorf("%s before Jan 12 = %+v (ok=%v), want input %v, free writes, read %v", c.model, r, ok, c.input, c.read)
+		}
+		r, ok = RateAt(c.model, googleGemini4PaidWrites)
+		if !ok || r.Input != c.input || r.CacheWrite != c.write || r.CacheRead != c.read {
+			t.Errorf("%s from Jan 12 = %+v (ok=%v), want input %v, write %v, read %v", c.model, r, ok, c.input, c.write, c.read)
+		}
+	}
+	for _, model := range []string{"google/gemini-3.8-flash", "google/gemini-3.5-flash-lite", "opencode/gemini-4-carbon", "opencode-go/gemini-4-argon"} {
+		if r, ok := RateAt(model, googleGemini4PaidWrites); !ok || r.CacheWrite != 0 {
+			t.Errorf("%s from Jan 12 = %+v (ok=%v), want free cache writes", model, r, ok)
+		}
+	}
+}
