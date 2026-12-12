@@ -156,10 +156,15 @@ var (
 
 // Google's Gemini API list prices, standard paid tier, verified 2026-12-11:
 // https://ai.google.dev/gemini-api/docs/pricing
-// These models cache implicitly only, so there is no cache-write rate, and output
-// includes thinking tokens. Hourly cache-storage fees are not a per-token rate
-// and are not modeled. Gemini 4 Argon is deprecated and Google bills it at
-// Carbon's rate.
+// These models cache implicitly, and output includes thinking tokens. Hourly
+// cache-storage fees are not a per-token rate and are not modeled. Gemini 4
+// Argon is deprecated and Google bills it at Carbon's rate.
+//
+// Cache writes are free until January 12, 2027. From then on, "cache writes on
+// all Gemini 4 models cost 1.25x your service tier's base input rate"; cached
+// reads stay at 0.05x. Gemini 3.x keeps free writes. Verified 2026-12-12:
+// https://ai.google.dev/gemini-api/docs/caching#gemini-4-caching-pricing-changes
+// and the pricing page above.
 //
 // Gemini 4 Carbon launched at an introductory $2/$10 "through November 30, 2026"
 // (https://ai.google.dev/gemini-api/docs/changelog, November 10 and December 1
@@ -176,6 +181,7 @@ var (
 var (
 	googleGemini4IntroEnd     = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	googleGeminiFlashIntroEnd = time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	googleGemini4PaidWrites   = time.Date(2027, 1, 12, 0, 0, 0, 0, time.UTC)
 
 	googleGemini4Carbon      = Rate{Input: 4, Output: 20, CacheRead: 0.20}
 	googleGemini4CarbonIntro = Rate{Input: 2, Output: 10, CacheRead: 0.10}
@@ -184,6 +190,11 @@ var (
 	googleGemini4Neon        = Rate{Input: 3, Output: 15, CacheRead: 0.15}
 	googleGemini4Hydrogen    = Rate{Input: 1.50, Output: 7.50, CacheRead: 0.075}
 	googleGemini35FlashLite  = Rate{Input: 0.30, Output: 2.50, CacheRead: 0.03}
+
+	// The same Gemini 4 rates with paid cache writes (1.25x input).
+	googleGemini4CarbonPaidWrites   = Rate{Input: 4, Output: 20, CacheWrite: 5, CacheRead: 0.20}
+	googleGemini4NeonPaidWrites     = Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheRead: 0.15}
+	googleGemini4HydrogenPaidWrites = Rate{Input: 1.50, Output: 7.50, CacheWrite: 1.875, CacheRead: 0.075}
 )
 
 // googleCarbon is Gemini 4 Carbon's price history on every Google route.
@@ -191,6 +202,16 @@ func googleCarbon() []DatedRate {
 	return []DatedRate{
 		{Rate: googleGemini4CarbonIntro},
 		{From: googleGemini4IntroEnd, Rate: googleGemini4Carbon},
+		{From: googleGemini4PaidWrites, Rate: googleGemini4CarbonPaidWrites},
+	}
+}
+
+// googleGemini4 is another Gemini 4 model's price history on every Google
+// route: free cache writes, then paid ones.
+func googleGemini4(free, paid Rate) []DatedRate {
+	return []DatedRate{
+		{Rate: free},
+		{From: googleGemini4PaidWrites, Rate: paid},
 	}
 }
 
@@ -702,21 +723,21 @@ var table = map[string][]DatedRate{
 	// plan routes serve exactly these four models; gemini-flash-lite-latest is a
 	// moving alias with no price of its own and stays unpriced. Each route has
 	// its own keys because there are no unqualified gemini-* keys to fall back to.
-	"google/gemini-4-argon":                 flat(googleGemini4Carbon),
+	"google/gemini-4-argon":                 googleGemini4(googleGemini4Carbon, googleGemini4CarbonPaidWrites),
 	"google/gemini-4-carbon":                googleCarbon(),
-	"google/gemini-4-neon":                  flat(googleGemini4Neon),
-	"google/gemini-4-hydrogen":              flat(googleGemini4Hydrogen),
+	"google/gemini-4-neon":                  googleGemini4(googleGemini4Neon, googleGemini4NeonPaidWrites),
+	"google/gemini-4-hydrogen":              googleGemini4(googleGemini4Hydrogen, googleGemini4HydrogenPaidWrites),
 	"google/gemini-3.5-flash-lite":          flat(googleGemini35FlashLite),
 	"google/gemini-3.6-flash":               googleFlash(),
 	"google/gemini-3.7-flash":               googleFlash(),
 	"google/gemini-3.8-flash":               googleFlash(),
 	"google-ai-plan/gemini-4-carbon":        googleCarbon(),
-	"google-ai-plan/gemini-4-neon":          flat(googleGemini4Neon),
-	"google-ai-plan/gemini-4-hydrogen":      flat(googleGemini4Hydrogen),
+	"google-ai-plan/gemini-4-neon":          googleGemini4(googleGemini4Neon, googleGemini4NeonPaidWrites),
+	"google-ai-plan/gemini-4-hydrogen":      googleGemini4(googleGemini4Hydrogen, googleGemini4HydrogenPaidWrites),
 	"google-ai-plan/gemini-3.5-flash-lite":  flat(googleGemini35FlashLite),
 	"google-ai-ultra/gemini-4-carbon":       googleCarbon(),
-	"google-ai-ultra/gemini-4-neon":         flat(googleGemini4Neon),
-	"google-ai-ultra/gemini-4-hydrogen":     flat(googleGemini4Hydrogen),
+	"google-ai-ultra/gemini-4-neon":         googleGemini4(googleGemini4Neon, googleGemini4NeonPaidWrites),
+	"google-ai-ultra/gemini-4-hydrogen":     googleGemini4(googleGemini4Hydrogen, googleGemini4HydrogenPaidWrites),
 	"google-ai-ultra/gemini-3.5-flash-lite": flat(googleGemini35FlashLite),
 	// Older models still on Google's pricing page and in OpenCode's and pi's
 	// Gemini API catalogs. Text, image, and video input rates; audio input costs

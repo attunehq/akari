@@ -594,4 +594,11 @@ package parse
 // openrouter/minimax/minimax-m4 at their makers' own endpoints. Rebuild so
 // past sessions on these routes, which showed $0, are costed. No golden
 // fixture uses these models.
-const Epoch = 60
+//
+// Epoch 60 -> 61: Google charges Gemini 4 cache writes at 1.25x input from
+// 2027-01-12. google/, google-ai-plan/, and google-ai-ultra/ gemini-4-carbon,
+// -neon, -hydrogen, and google/gemini-4-argon gain a cache-write rate from that
+// day ($5, $3.75, $1.875, and $5). Earlier sessions keep free writes, so no
+// past cost changes; the bump keeps the rebuild contract. No golden fixture
+// uses these models.
+const Epoch = 61
