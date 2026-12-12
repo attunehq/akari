@@ -583,7 +583,7 @@ func TestUnlistedModelsAreUnknown(t *testing.T) {
 		"gpt-6.2", "gpt-6.2-luna", "gpt-6.2-terra", // 6.2 shipped only Astra and Sol
 		"gpt-6.2-astra-law", "gpt-6-rosalind", "gpt-6.1-sol-healthcare", // domain models stay unpriced
 		"gpt-6.2-cyber", "gpt-5.6-cyber-preview", // cyber IDs OpenAI has not published
-		"opencode/gpt-6.1-astra", "openrouter/openai/gpt-6-astra",
+		"opencode/gpt-6.1-astra", "openrouter/openai/gpt-6-cyber", // OpenRouter does not serve Cyber
 		"opencode/big-pickle", "opencode/glm-5.3-flash-free", // Zen's free models stay unpriced
 		"opencode/claude-opus-4-1", "opencode/gemini-3-pro", // retired from Zen's list
 		"gpt-5.4-turbo", "gpt-5.5-ultra", // same-version variants we never priced
@@ -594,7 +594,7 @@ func TestUnlistedModelsAreUnknown(t *testing.T) {
 		"grok-4.7-latest", "grok-4.20", "grok-4.20-reasoning", // moving aliases and dateless 4.20 names
 		"zai/glm-4.7-flash", "zai/glm-4.5-flash", // free tiers
 		"google-ai-plan/gemini-flash-lite-latest", "gemini-4-carbon", // moving alias; no unqualified Gemini keys
-		"openrouter/z-ai/glm-5.4", "opencode-go/glm-5.5", // routers do not inherit Z.AI's direct rate
+		"openrouter/z-ai/glm-5.5", "opencode-go/glm-5.5", // routers do not inherit Z.AI's direct rate
 		"opencode-go/beam-contributor", "opencode-go/subq-savant-1.4-free", // Go's free models
 		"opencode-go/gemini-decision-1", "opencode-go/text-embedding-3-small", // not chat models
 		"openrouter/z-ai/glm-5.1", "opencode/glm-5", // routers do not inherit Z.AI's direct rate
@@ -630,7 +630,7 @@ func TestModelNamePublicIsExactAndFailClosed(t *testing.T) {
 		{"gpt-5.6-secret-eap", false},
 		{"gpt-6", false},
 		{"gpt-6-astra-secret-eap", false},
-		{"openrouter/openai/gpt-6-astra", false},
+		{"openrouter/openai/gpt-6-cyber", false},
 		{"<synthetic>", false},
 		{"", false},
 	}
@@ -1288,6 +1288,46 @@ func TestOpenCodeZenWindows(t *testing.T) {
 		r, ok := RateAt(c.model, c.at)
 		if !ok || r.Input != c.input || r.Output != c.output || r.Reasoning != c.output || r.CacheRead != c.cached {
 			t.Errorf("%s: %s rate = %+v (ok=%v), want %v/%v cached %v", c.name, c.model, r, ok, c.input, c.output, c.cached)
+		}
+	}
+}
+
+func TestGPT63AstraAndOpenRouterGPT6(t *testing.T) {
+	cases := []struct {
+		model                      string
+		input, output, write, read float64
+	}{
+		{"gpt-6.3-astra", 8, 40, 10, 0.40},
+		{"gpt-6.3-astra-2026-12-11", 8, 40, 10, 0.40},
+		{"openai-codex/gpt-6.3-astra", 8, 40, 10, 0.40},
+		{"openai/gpt-6.3-astra", 8, 40, 10, 0.40},
+		{"opencode/gpt-6.3-astra", 8, 40, 10, 0.40},
+		{"openrouter/openai/gpt-6.3-astra", 8, 40, 10, 0.40},
+		{"openrouter/openai/gpt-6-astra", 10, 50, 12.50, 1},
+		{"openrouter/openai/gpt-6-sol", 2, 10, 2.50, 0.20},
+		{"openrouter/openai/gpt-6-luna", 0.10, 0.50, 0.125, 0.01},
+		{"openrouter/openai/gpt-6.1-sol", 2, 10, 2.50, 0.10},
+		{"openrouter/openai/gpt-6.1-terra", 1, 5, 1.25, 0.05},
+		{"openrouter/openai/gpt-6.2-astra", 8, 40, 10, 0.40},
+		{"openrouter/openai/gpt-6.2-sol", 2, 10, 2.50, 0.10},
+		{"openrouter/z-ai/glm-5.4", 1.40, 4.40, 0, 0.26},
+		{"openrouter/minimax/minimax-m4", 0.80, 3.10, 0, 0.05},
+	}
+	for _, c := range cases {
+		r, ok := RateAt(c.model, anytime)
+		if !ok || r.Input != c.input || r.Output != c.output || r.CacheWrite != c.write || r.CacheRead != c.read {
+			t.Errorf("%s rate = %+v (ok=%v), want in %v out %v write %v read %v", c.model, r, ok, c.input, c.output, c.write, c.read)
+		}
+		if !ModelNamePublic(c.model) {
+			t.Errorf("%s is a released model and should be public", c.model)
+		}
+	}
+	// Over 272K prompt tokens GPT-6.3 Astra doubles input, cache read, and cache
+	// write, and charges 1.5x output, on every route.
+	for _, model := range []string{"gpt-6.3-astra", "openai/gpt-6.3-astra", "opencode/gpt-6.3-astra", "openrouter/openai/gpt-6.3-astra"} {
+		long, ok := RateAtTier(model, anytime, Tier{LongContext: true})
+		if !ok || long.Input != 16 || long.Output != 60 || long.CacheWrite != 20 || long.CacheRead != 0.80 {
+			t.Errorf("%s long rate = %+v (ok=%v), want 16/60 write 20 read 0.80", model, long, ok)
 		}
 	}
 }

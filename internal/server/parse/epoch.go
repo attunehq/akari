@@ -585,4 +585,13 @@ package parse
 // (tier over 256K), qwen4-max and step-5, all under opencode-go/; and give
 // opencode-go/kimi-k3 its $3 cache-write rate. Rebuild so past Go sessions are
 // re-costed. No golden fixture uses these models.
-const Epoch = 59
+//
+// Epoch 59 -> 60: price GPT-6.3 Astra (released 2026-12-11) at GPT-6.2 Astra's
+// rates, long-context tier included, on the bare (Codex), openai/, opencode/,
+// and openrouter/openai/ routes. Price the rest of the GPT-6 family on
+// openrouter/openai/ (gpt-6-astra, -sol, -luna, 6.1-sol, 6.1-terra, 6.2-astra,
+// 6.2-sol) at OpenAI's list price, and price openrouter/z-ai/glm-5.4 and
+// openrouter/minimax/minimax-m4 at their makers' own endpoints. Rebuild so
+// past sessions on these routes, which showed $0, are costed. No golden
+// fixture uses these models.
+const Epoch = 60

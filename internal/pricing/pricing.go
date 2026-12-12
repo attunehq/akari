@@ -354,6 +354,12 @@ var table = map[string][]DatedRate{
 	"openai/gpt-6.1-terra": {{Rate: Rate{Input: 1, Output: 5, Reasoning: 5, CacheWrite: 1.25, CacheRead: 0.05}, Long: over(openaiLong, Rate{Input: 2, Output: 7.50, Reasoning: 7.50, CacheWrite: 2.50, CacheRead: 0.10})}},
 	"openai/gpt-6.2-astra": {{Rate: Rate{Input: 8, Output: 40, Reasoning: 40, CacheWrite: 10, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 16, Output: 60, Reasoning: 60, CacheWrite: 20, CacheRead: 0.80})}},
 	"openai/gpt-6.2-sol":   {{Rate: Rate{Input: 2, Output: 10, Reasoning: 10, CacheWrite: 2.50, CacheRead: 0.10}, Long: over(openaiLong, Rate{Input: 4, Output: 15, Reasoning: 15, CacheWrite: 5, CacheRead: 0.20})}},
+	// GPT-6.3 Astra (released 2026-12-11) lists at GPT-6.2 Astra's price in every
+	// column: $8/$40 with $0.40 cached input and a $10 30-minute write; over
+	// openaiLong, $16/$60 with $0.80 cached input and a $20 write. Verified
+	// 2026-12-12: https://developers.openai.com/api/docs/models/gpt-6.3-astra
+	"gpt-6.3-astra":        {{Rate: Rate{Input: 8, Output: 40, CacheWrite: 10, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 16, Output: 60, CacheWrite: 20, CacheRead: 0.80})}},
+	"openai/gpt-6.3-astra": {{Rate: Rate{Input: 8, Output: 40, Reasoning: 40, CacheWrite: 10, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 16, Output: 60, Reasoning: 60, CacheWrite: 20, CacheRead: 0.80})}},
 	// GPT-6 Cyber, OpenAI's security-research model for approved (Daybreak Red)
 	// organizations, which Codex can select like any Responses model. $20/$100 with
 	// $2 cached input and a $25 30-minute cache write; over openaiLong, $40/$150
@@ -512,6 +518,19 @@ var table = map[string][]DatedRate{
 		{Rate: Rate{Input: 1, Output: 6, CacheWrite: 1.25, CacheRead: 0.10}},
 		{From: gpt56LunaTerraReprice, Rate: Rate{Input: 0.20, Output: 1.20, CacheWrite: 0.25, CacheRead: 0.02}, Long: over(openaiLong, Rate{Input: 0.40, Output: 1.80, CacheWrite: 0.50, CacheRead: 0.04})},
 	},
+	// OpenAI's own GPT-6 endpoints on OpenRouter charge OpenAI's list price in
+	// every column, long-context tier included, so these mirror the openai/ rows
+	// above. OpenRouter states the tier as min_prompt_tokens 272000; OpenAI's own
+	// pages say "above 272,000", which openaiLong follows. Verified 2026-12-12:
+	// https://openrouter.ai/api/v1/models/openai/<id>/endpoints
+	"openrouter/openai/gpt-6-astra":   {{Rate: Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheRead: 1}, Long: over(openaiLong, Rate{Input: 20, Output: 75, CacheWrite: 25, CacheRead: 2})}},
+	"openrouter/openai/gpt-6-sol":     {{Rate: Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.20}, Long: over(openaiLong, Rate{Input: 4, Output: 15, CacheWrite: 5, CacheRead: 0.40})}},
+	"openrouter/openai/gpt-6-luna":    {{Rate: Rate{Input: 0.10, Output: 0.50, CacheWrite: 0.125, CacheRead: 0.01}, Long: over(openaiLong, Rate{Input: 0.20, Output: 0.75, CacheWrite: 0.25, CacheRead: 0.02})}},
+	"openrouter/openai/gpt-6.1-sol":   {{Rate: Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.10}, Long: over(openaiLong, Rate{Input: 4, Output: 15, CacheWrite: 5, CacheRead: 0.20})}},
+	"openrouter/openai/gpt-6.1-terra": {{Rate: Rate{Input: 1, Output: 5, CacheWrite: 1.25, CacheRead: 0.05}, Long: over(openaiLong, Rate{Input: 2, Output: 7.50, CacheWrite: 2.50, CacheRead: 0.10})}},
+	"openrouter/openai/gpt-6.2-astra": {{Rate: Rate{Input: 8, Output: 40, CacheWrite: 10, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 16, Output: 60, CacheWrite: 20, CacheRead: 0.80})}},
+	"openrouter/openai/gpt-6.2-sol":   {{Rate: Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.10}, Long: over(openaiLong, Rate{Input: 4, Output: 15, CacheWrite: 5, CacheRead: 0.20})}},
+	"openrouter/openai/gpt-6.3-astra": {{Rate: Rate{Input: 8, Output: 40, CacheWrite: 10, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 16, Output: 60, CacheWrite: 20, CacheRead: 0.80})}},
 
 	// Provider-qualified coding models shared by pi and OpenCode. These rates are
 	// the provider snapshots published through models.dev on 2026-08-28. Exact
@@ -570,8 +589,11 @@ var table = map[string][]DatedRate{
 	},
 	"openrouter/z-ai/glm-5.3-flashx":       flat(Rate{Input: 0.37, Output: 1.25, CacheRead: 0.075}),
 	"openrouter/z-ai/glm-5.3-flashx-legal": flat(Rate{Input: 0.37, Output: 1.25, CacheRead: 0.075}),
-	"opencode-go/glm-5.2":                  flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
-	"opencode-go/glm-5.3":                  flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
+	// Z.AI's own GLM-5.4 endpoint on OpenRouter charges its direct list price.
+	// Verified 2026-12-12: https://openrouter.ai/api/v1/models/z-ai/glm-5.4/endpoints
+	"openrouter/z-ai/glm-5.4": flat(Rate{Input: 1.40, Output: 4.40, CacheRead: 0.26}),
+	"opencode-go/glm-5.2":     flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
+	"opencode-go/glm-5.3":     flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
 	"opencode-go/glm-5.3-flash": {
 		{Rate: Rate{Input: 0.075, Output: 0.25, Reasoning: 0.25, CacheRead: 0.015}},
 		{From: glm53FlashSticker, Rate: Rate{Input: 0.15, Output: 0.50, Reasoning: 0.50, CacheRead: 0.03}},
@@ -606,7 +628,11 @@ var table = map[string][]DatedRate{
 		{Rate: Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}},
 		{From: openrouterMiniMaxGroq, Rate: Rate{Input: 0.60, Output: 1.80}},
 	},
-	"opencode-go/minimax-m2.7": flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.06}),
+	// MiniMax serves M4 on OpenRouter itself, at $0.80/$3.10 with $0.05 cached
+	// input, the same as OpenCode Go's catalog. Verified 2026-12-12:
+	// https://openrouter.ai/api/v1/models/minimax/minimax-m4/endpoints
+	"openrouter/minimax/minimax-m4": flat(Rate{Input: 0.80, Output: 3.10, CacheRead: 0.05}),
+	"opencode-go/minimax-m2.7":      flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.06}),
 	// OpenRouter serves Gemini 3.7 Flash from Google at $0.75/$3.75 (cached
 	// $0.075, cache write $0.041667). Akari first priced it at half that, the
 	// opt-in "flex" endpoints' rate, which ordinary requests do not get; corrected
@@ -827,6 +853,9 @@ var table = map[string][]DatedRate{
 	},
 	"opencode/gpt-6.2-sol": {
 		{Rate: Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.10}, Long: over(openaiLong, Rate{Input: 4, Output: 15, CacheWrite: 5, CacheRead: 0.20})},
+	},
+	"opencode/gpt-6.3-astra": {
+		{Rate: Rate{Input: 8, Output: 40, CacheWrite: 10, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 16, Output: 60, CacheWrite: 20, CacheRead: 0.80})},
 	},
 	"opencode/grok-4.5": {
 		{Rate: Rate{Input: 2, Output: 6, CacheRead: 0.30}, Long: over(200_000, Rate{Input: 4, Output: 12, CacheRead: 0.60})},
