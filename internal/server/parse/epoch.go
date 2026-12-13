@@ -601,4 +601,11 @@ package parse
 // day ($5, $3.75, $1.875, and $5). Earlier sessions keep free writes, so no
 // past cost changes; the bump keeps the rebuild contract. No golden fixture
 // uses these models.
-const Epoch = 61
+//
+// Epoch 61 -> 62: give opencode-go/claude-haiku-5-5 (over 100K), -gpt-5.6-luna,
+// and -gpt-6-luna (over 272K) the long-context tiers OpenCode Go's catalog lists,
+// so past Go sessions with large prompts are re-costed at the higher rate. Price
+// openrouter/qwen/qwen3.8-flash at Alibaba's raised default-endpoint rate from
+// 2026-12-13; earlier sessions keep the old rate. No golden fixture uses these
+// models.
+const Epoch = 62
