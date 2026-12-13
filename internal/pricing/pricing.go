@@ -137,6 +137,10 @@ var glm53FlashSticker = time.Date(2026, 9, 10, 0, 0, 0, 0, time.UTC)
 // only through Groq, at Groq's rate.
 var openrouterMiniMaxGroq = time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
 
+// openrouterQwen38FlashReprice is the first day Alibaba's default OpenRouter
+// endpoint was seen charging its raised Qwen3.8 Flash rate.
+var openrouterQwen38FlashReprice = time.Date(2026, 12, 13, 0, 0, 0, 0, time.UTC)
+
 // OpenCode Zen windows (see the opencode/ block in table). zenVerified is the day
 // the Zen rows were last checked against https://opencode.ai/docs/zen; a Zen row
 // whose price had moved since its previous snapshot changes on this date, since
@@ -661,11 +665,17 @@ var table = map[string][]DatedRate{
 	// https://openrouter.ai/api/v1/models/google/gemini-3.7-flash/endpoints
 	"openrouter/google/gemini-3.7-flash": flat(Rate{Input: 0.75, Output: 3.75, CacheWrite: 0.041667, CacheRead: 0.075}),
 	// OpenRouter's Qwen rows are Alibaba's own default endpoint there. For Qwen3.8
-	// Flash that is $0.113/$0.382 with $0.014 cached input and $0.177 cache
+	// Flash that was $0.113/$0.382 with $0.014 cached input and $0.177 cache
 	// writes; the row previously carried Alibaba's us-east-1 regional rate.
-	// Corrected 2026-12-10 for all time. Source:
+	// Corrected 2026-12-10 for all time. By 2026-12-13 Alibaba had raised every
+	// column by the same third, to $0.15/$0.507078 with $0.018584 cached input and
+	// $0.234955 cache writes. When it changed is not published, so the new window
+	// opens on the day it was verified. Source:
 	// https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints
-	"openrouter/qwen/qwen3.8-flash": flat(Rate{Input: 0.113, Output: 0.382, CacheWrite: 0.177, CacheRead: 0.014}),
+	"openrouter/qwen/qwen3.8-flash": {
+		{Rate: Rate{Input: 0.113, Output: 0.382, CacheWrite: 0.177, CacheRead: 0.014}},
+		{From: openrouterQwen38FlashReprice, Rate: Rate{Input: 0.15, Output: 0.507078, CacheWrite: 0.234955, CacheRead: 0.018584}},
+	},
 	// OpenRouter now lists Qwen3.8 Max under the snapshot name qwen3.8-max-0902,
 	// at the same price; the bare name still routes. The MMDD suffix is not a
 	// date shape the normalizer strips, so the snapshot carries its own row.
@@ -679,19 +689,26 @@ var table = map[string][]DatedRate{
 	// publishes one per-token price per model, the same on every Go plan, which is
 	// what its usage limits draw down; Akari values Go usage at that price the way
 	// it values ChatGPT-plan usage at OpenAI's. Source: OpenCode's own Go catalog,
-	// https://opencode.ai/inference/go/v1/models, verified 2026-12-11 (the Go docs
+	// https://opencode.ai/inference/go/v1/models, verified 2026-12-13 (the Go docs
 	// page, https://opencode.ai/docs/console/go/, links it as "the current list of
-	// models"). Long-context tiers follow its "context gt N" overrides. Go doubles
-	// DeepSeek V4 Pro and V4.1 Flash on weekdays 01:00-04:00 and 06:00-10:00 UTC;
-	// the table has no time-of-day dimension, so those hours price at the base
-	// rate. Free and contributor-free models, and decision and embedding models,
+	// models"). Long-context tiers follow its "context gt N" overrides: Claude
+	// Haiku 5.5 over 100K, the GPT Luna models over 272K, Grok 4.7 over 200K,
+	// Qwen3.7 Plus over 256K, and MiniMax M3 over 512K. Go doubles DeepSeek V4 Pro
+	// and V4.1 Flash on weekdays 01:00-04:00 and 06:00-10:00 UTC; the table has no
+	// time-of-day dimension, so those hours price at the base rate. Free and contributor-free models, and decision and embedding models,
 	// are left unpriced.
-	"opencode-go/claude-haiku-5-5":    flat(Rate{Input: 0.10, Output: 0.50, Reasoning: 0.50, CacheWrite: 0.125, CacheRead: 0.01}),
+	"opencode-go/claude-haiku-5-5": {
+		{Rate: Rate{Input: 0.10, Output: 0.50, Reasoning: 0.50, CacheWrite: 0.125, CacheRead: 0.01}, Long: over(100_000, Rate{Input: 0.50, Output: 2.50, Reasoning: 2.50, CacheWrite: 0.625, CacheRead: 0.05})},
+	},
 	"opencode-go/deepseek-v4.1-flash": flat(Rate{Input: 0.15, Output: 0.60, Reasoning: 0.60, CacheRead: 0.003}),
 	"opencode-go/gemini-4-argon":      flat(Rate{Input: 4, Output: 20, Reasoning: 20, CacheRead: 0.20}),
 	"opencode-go/glm-5.4":             flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
-	"opencode-go/gpt-5.6-luna":        flat(Rate{Input: 0.20, Output: 1.20, Reasoning: 1.20, CacheWrite: 0.25, CacheRead: 0.02}),
-	"opencode-go/gpt-6-luna":          flat(Rate{Input: 0.10, Output: 0.50, Reasoning: 0.50, CacheWrite: 0.125, CacheRead: 0.01}),
+	"opencode-go/gpt-5.6-luna": {
+		{Rate: Rate{Input: 0.20, Output: 1.20, Reasoning: 1.20, CacheWrite: 0.25, CacheRead: 0.02}, Long: over(openaiLong, Rate{Input: 0.40, Output: 1.80, Reasoning: 1.80, CacheWrite: 0.50, CacheRead: 0.04})},
+	},
+	"opencode-go/gpt-6-luna": {
+		{Rate: Rate{Input: 0.10, Output: 0.50, Reasoning: 0.50, CacheWrite: 0.125, CacheRead: 0.01}, Long: over(openaiLong, Rate{Input: 0.20, Output: 0.75, Reasoning: 0.75, CacheWrite: 0.25, CacheRead: 0.02})},
+	},
 	"opencode-go/grok-4.7": {
 		{Rate: Rate{Input: 2, Output: 6, Reasoning: 6, CacheRead: 0.50}, Long: over(200_000, Rate{Input: 4, Output: 12, Reasoning: 12, CacheRead: 1})},
 	},

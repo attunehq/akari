@@ -533,6 +533,8 @@ func TestGPT56DatedWindows(t *testing.T) {
 		{"openrouter gemini 3.7 flash standard", "openrouter/google/gemini-3.7-flash", anytime, 0.75, 3.75, 0.041667, 0.075},
 		{"openrouter qwen3.8 max", "openrouter/qwen/qwen3.8-max", anytime, 2, 6, 2.50, 0.25},
 		{"openrouter qwen3.8 flash at alibaba's default endpoint", "openrouter/qwen/qwen3.8-flash", anytime, 0.113, 0.382, 0.177, 0.014},
+		{"openrouter qwen3.8 flash before alibaba's reprice", "openrouter/qwen/qwen3.8-flash", openrouterQwen38FlashReprice.Add(-time.Nanosecond), 0.113, 0.382, 0.177, 0.014},
+		{"openrouter qwen3.8 flash after alibaba's reprice", "openrouter/qwen/qwen3.8-flash", openrouterQwen38FlashReprice, 0.15, 0.507078, 0.234955, 0.018584},
 		{"openrouter glm-5.2 at z.ai's endpoint", "openrouter/z-ai/glm-5.2", anytime, 1.40, 4.40, 0, 0.26},
 		{"openrouter qwen3.8 max snapshot name", "openrouter/qwen/qwen3.8-max-0902", anytime, 2, 6, 2.50, 0.25},
 	}
@@ -1259,9 +1261,26 @@ func TestOpenCodeGoRates(t *testing.T) {
 			t.Errorf("%s rate = %+v (ok=%v), want %v/%v write %v cached %v", c.model, r, ok, c.input, c.output, c.cacheWrite, c.cached)
 		}
 	}
-	// Qwen3.7 Plus prices the whole request at its higher tier past 256K.
-	if !IsLongContext("opencode-go/qwen3.7-plus", anytime, 256_001, 0, 0) || IsLongContext("opencode-go/qwen3.7-plus", anytime, 256_000, 0, 0) {
-		t.Errorf("qwen3.7-plus long-context boundary is not 256K exclusive")
+	// Each long-context tier Go lists prices the whole request at its higher
+	// rate once the prompt passes the cutoff.
+	long := []struct {
+		model                             string
+		cutoff                            int64
+		input, output, cacheWrite, cached float64
+	}{
+		{"opencode-go/qwen3.7-plus", 256_000, 1.20, 4.80, 1.50, 0.12},
+		{"opencode-go/claude-haiku-5-5", 100_000, 0.50, 2.50, 0.625, 0.05},
+		{"opencode-go/gpt-5.6-luna", 272_000, 0.40, 1.80, 0.50, 0.04},
+		{"opencode-go/gpt-6-luna", 272_000, 0.20, 0.75, 0.25, 0.02},
+	}
+	for _, c := range long {
+		if !IsLongContext(c.model, anytime, c.cutoff+1, 0, 0) || IsLongContext(c.model, anytime, c.cutoff, 0, 0) {
+			t.Errorf("%s long-context boundary is not %d exclusive", c.model, c.cutoff)
+		}
+		r, ok := RateAtTier(c.model, anytime, Tier{LongContext: true})
+		if !ok || r.Input != c.input || r.Output != c.output || r.Reasoning != c.output || r.CacheWrite != c.cacheWrite || r.CacheRead != c.cached {
+			t.Errorf("%s long rate = %+v (ok=%v), want %v/%v write %v cached %v", c.model, r, ok, c.input, c.output, c.cacheWrite, c.cached)
+		}
 	}
 }
 
