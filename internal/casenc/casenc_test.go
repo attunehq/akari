@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"strings"
 	"testing"
@@ -172,6 +173,41 @@ func TestEncodingIsDeterministic(t *testing.T) {
 	_, b, _ := Encoder{}.EncodeBody(raw)
 	if !bytes.Equal(a, b) {
 		t.Fatal("two encodings of the same body differ: nondeterministic, would break dedup")
+	}
+}
+
+// TestKeysStableAcrossReleases pins the CAS keys of fixed bodies, so a zstd library
+// upgrade or a config change that alters the stored bytes fails here instead of
+// silently re-keying every body clients upload. A changed key is not corruption
+// (see Level), but it re-stores bodies under new keys and makes cold-cache prefix
+// verification disagree with what an older client uploaded, so it should be a
+// deliberate decision: update these keys only on purpose.
+func TestKeysStableAcrossReleases(t *testing.T) {
+	// A transcript-like body well past zstd's 128 KiB block size, so multi-block
+	// encoding is pinned too, built deterministically without math/rand.
+	var transcript bytes.Buffer
+	for i := 0; transcript.Len() < 400<<10; i++ {
+		fmt.Fprintf(&transcript, `{"type":"tool_result","id":"toolu_%08x","line":%d,"content":"%s"}`+"\n",
+			uint32(i)*2654435761, i, strings.Repeat("ok ", i%37))
+	}
+	cases := []struct {
+		name string
+		raw  []byte
+		want string
+	}{
+		{"repetitive", []byte(strings.Repeat("compress me ", 512)), "3c435fad39a6ec4ef0d67d561111010ee0804143491474edd1d9d80776d4178c"},
+		{"transcript", transcript.Bytes(), "71360bba3344f334e6a3b5b273e533d24e352a714b4e1516ba7ac34227551407"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			sha, _, ct := Encoder{}.EncodeBody(c.raw)
+			if ct != parser.ContentZstd {
+				t.Fatalf("content type = %q, want zstd", ct)
+			}
+			if sha != c.want {
+				t.Fatalf("key = %s, want %s: the stored bytes for this body changed", sha, c.want)
+			}
+		})
 	}
 }
 
