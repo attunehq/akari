@@ -535,6 +535,13 @@ func TestGPT56DatedWindows(t *testing.T) {
 		{"openrouter qwen3.8 flash at alibaba's default endpoint", "openrouter/qwen/qwen3.8-flash", anytime, 0.113, 0.382, 0.177, 0.014},
 		{"openrouter qwen3.8 flash before alibaba's reprice", "openrouter/qwen/qwen3.8-flash", openrouterQwen38FlashReprice.Add(-time.Nanosecond), 0.113, 0.382, 0.177, 0.014},
 		{"openrouter qwen3.8 flash after alibaba's reprice", "openrouter/qwen/qwen3.8-flash", openrouterQwen38FlashReprice, 0.15, 0.507078, 0.234955, 0.018584},
+		{"openrouter qwen3.8 flash back at list", "openrouter/qwen/qwen3.8-flash", openrouterQwen38FlashReturn, 0.15, 0.47, 0.20, 0.016},
+		{"deepseek v4 pro before peak pricing", "deepseek/deepseek-v4-pro", deepseekPeakPricing.Add(-time.Nanosecond), 0.435, 0.87, 0, 0.003625},
+		{"deepseek v4 pro off-peak", "deepseek/deepseek-v4-pro", deepseekPeakPricing, 0.66, 1.98, 0, 0.022},
+		{"deepseek v4 flash before v4.1", "deepseek/deepseek-v4-flash", deepseekV41Flash.Add(-time.Nanosecond), 0.14, 0.28, 0, 0.0028},
+		{"deepseek v4 flash billed as v4.1", "deepseek/deepseek-v4-flash", deepseekV41Flash, 0.15, 0.60, 0, 0.003},
+		{"deepseek flash", "deepseek/deepseek-flash", deepseekV41Flash, 0.15, 0.60, 0, 0.003},
+		{"openrouter deepseek v4.1 flash 1214", "openrouter/deepseek/deepseek-v4.1-flash-1214", openrouterQwen38FlashReturn, 0.15, 0.60, 0, 0.003},
 		{"openrouter glm-5.2 at z.ai's endpoint", "openrouter/z-ai/glm-5.2", anytime, 1.40, 4.40, 0, 0.26},
 		{"openrouter qwen3.8 max snapshot name", "openrouter/qwen/qwen3.8-max-0902", anytime, 2, 6, 2.50, 0.25},
 	}
