@@ -141,6 +141,18 @@ var openrouterMiniMaxGroq = time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
 // endpoint was seen charging its raised Qwen3.8 Flash rate.
 var openrouterQwen38FlashReprice = time.Date(2026, 12, 13, 0, 0, 0, 0, time.UTC)
 
+// openrouterQwen38FlashReturn is the first day Alibaba's default OpenRouter
+// endpoint was seen back at Qwen3.8 Flash's list rate after that raise.
+var openrouterQwen38FlashReturn = time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC)
+
+// deepseekPeakPricing is the first full UTC day of DeepSeek's peak/off-peak API
+// pricing, which took effect at 16:00 UTC on 2026-08-16.
+var deepseekPeakPricing = time.Date(2026, 8, 17, 0, 0, 0, 0, time.UTC)
+
+// deepseekV41Flash is the day DeepSeek released V4.1 Flash, retired V4 Flash,
+// and began billing the deepseek-v4-flash name at the V4.1 Flash price.
+var deepseekV41Flash = time.Date(2026, 9, 10, 0, 0, 0, 0, time.UTC)
+
 // OpenCode Zen windows (see the opencode/ block in table). zenVerified is the day
 // the Zen rows were last checked against https://opencode.ai/docs/zen; a Zen row
 // whose price had moved since its previous snapshot changes on this date, since
@@ -630,12 +642,37 @@ var table = map[string][]DatedRate{
 	// does not serve V4 on OpenRouter itself, so the openrouter/ rows keep the
 	// listed price from when they were added (see docs/maintenance.md). The
 	// opencode/ rows live in the OpenCode Zen block below.
-	"deepseek/deepseek-v4-flash":            flat(Rate{Input: 0.14, Output: 0.28, Reasoning: 0.28, CacheRead: 0.0028}),
-	"deepseek/deepseek-v4-pro":              flat(Rate{Input: 0.435, Output: 0.87, Reasoning: 0.87, CacheRead: 0.003625}),
-	"opencode-go/deepseek-v4-flash":         flat(Rate{Input: 0.22, Output: 0.66, Reasoning: 0.66, CacheRead: 0.007}),
-	"opencode-go/deepseek-v4-pro":           flat(Rate{Input: 0.66, Output: 1.98, Reasoning: 1.98, CacheRead: 0.022}),
-	"openrouter/deepseek/deepseek-v4-flash": flat(Rate{Input: 0.0868, Output: 0.1736, CacheRead: 0.01736}),
-	"openrouter/deepseek/deepseek-v4-pro":   flat(Rate{Input: 0.772038, Output: 1.544076, CacheRead: 0.064337}),
+	//
+	// The direct deepseek/ rows follow DeepSeek's own pricing page. From
+	// 2026-08-16 16:00 UTC DeepSeek charges peak and off-peak rates (peak is
+	// double, 01:00-04:00 and 06:00-10:00 UTC on weekdays); Akari does not model
+	// time of day and charges the off-peak rate. V4 Pro has been $0.66/$1.98 with
+	// $0.022 cached input since then. On 2026-09-10 DeepSeek retired V4 Flash for
+	// V4.1 Flash, sold as deepseek-flash at $0.15/$0.60 with $0.003 cached input,
+	// and bills the old deepseek-v4-flash name at that price. The earlier windows
+	// keep the rates these rows were added with; Flash's rate between the two
+	// changes is not published. Corrected 2026-12-14. Sources:
+	// https://api-docs.deepseek.com/quick_start/pricing
+	// https://api-docs.deepseek.com/updates
+	"deepseek/deepseek-flash": flat(Rate{Input: 0.15, Output: 0.60, Reasoning: 0.60, CacheRead: 0.003}),
+	"deepseek/deepseek-v4-flash": {
+		{Rate: Rate{Input: 0.14, Output: 0.28, Reasoning: 0.28, CacheRead: 0.0028}},
+		{From: deepseekV41Flash, Rate: Rate{Input: 0.15, Output: 0.60, Reasoning: 0.60, CacheRead: 0.003}},
+	},
+	"deepseek/deepseek-v4-pro": {
+		{Rate: Rate{Input: 0.435, Output: 0.87, Reasoning: 0.87, CacheRead: 0.003625}},
+		{From: deepseekPeakPricing, Rate: Rate{Input: 0.66, Output: 1.98, Reasoning: 1.98, CacheRead: 0.022}},
+	},
+	// DeepSeek serves its V4.1 Flash 1214 snapshot on OpenRouter itself, at its
+	// direct off-peak rate (its peak-hour overrides are not modeled). The MMDD
+	// suffix is not a date shape the normalizer strips, so it carries its own
+	// row. Verified 2026-12-14:
+	// https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash-1214/endpoints
+	"openrouter/deepseek/deepseek-v4.1-flash-1214": flat(Rate{Input: 0.15, Output: 0.60, CacheRead: 0.003}),
+	"opencode-go/deepseek-v4-flash":                flat(Rate{Input: 0.22, Output: 0.66, Reasoning: 0.66, CacheRead: 0.007}),
+	"opencode-go/deepseek-v4-pro":                  flat(Rate{Input: 0.66, Output: 1.98, Reasoning: 1.98, CacheRead: 0.022}),
+	"openrouter/deepseek/deepseek-v4-flash":        flat(Rate{Input: 0.0868, Output: 0.1736, CacheRead: 0.01736}),
+	"openrouter/deepseek/deepseek-v4-pro":          flat(Rate{Input: 0.772038, Output: 1.544076, CacheRead: 0.064337}),
 
 	// Other current coding models from the pi and OpenCode catalogs.
 	"moonshotai/kimi-k3":                    flat(Rate{Input: 3, Output: 15, CacheRead: 0.30}),
@@ -670,11 +707,15 @@ var table = map[string][]DatedRate{
 	// Corrected 2026-12-10 for all time. By 2026-12-13 Alibaba had raised every
 	// column by the same third, to $0.15/$0.507078 with $0.018584 cached input and
 	// $0.234955 cache writes. When it changed is not published, so the new window
-	// opens on the day it was verified. Source:
+	// opens on the day it was verified. By 2026-12-14 the default and us-east-1
+	// endpoints both listed $0.15/$0.47 with $0.016 cached input and $0.20 cache
+	// writes, the list rate OpenCode Go and Zen charge, again opening on the day
+	// it was verified. Source:
 	// https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints
 	"openrouter/qwen/qwen3.8-flash": {
 		{Rate: Rate{Input: 0.113, Output: 0.382, CacheWrite: 0.177, CacheRead: 0.014}},
 		{From: openrouterQwen38FlashReprice, Rate: Rate{Input: 0.15, Output: 0.507078, CacheWrite: 0.234955, CacheRead: 0.018584}},
+		{From: openrouterQwen38FlashReturn, Rate: Rate{Input: 0.15, Output: 0.47, CacheWrite: 0.20, CacheRead: 0.016}},
 	},
 	// OpenRouter now lists Qwen3.8 Max under the snapshot name qwen3.8-max-0902,
 	// at the same price; the bare name still routes. The MMDD suffix is not a

@@ -608,4 +608,13 @@ package parse
 // openrouter/qwen/qwen3.8-flash at Alibaba's raised default-endpoint rate from
 // 2026-12-13; earlier sessions keep the old rate. No golden fixture uses these
 // models.
-const Epoch = 62
+//
+// Epoch 62 -> 63: price the direct deepseek/ rows from DeepSeek's own page:
+// deepseek-v4-pro at $0.66/$1.98 (cached $0.022) from 2026-08-17, the first
+// full day of its peak/off-peak pricing; deepseek-v4-flash at the V4.1 Flash
+// rate ($0.15/$0.60, cached $0.003) from 2026-09-10; and add deepseek/
+// deepseek-flash and openrouter/deepseek/deepseek-v4.1-flash-1214 at that rate.
+// openrouter/qwen/qwen3.8-flash returns to $0.15/$0.47 from 2026-12-14. Past
+// DeepSeek sessions after those dates are re-costed. No golden fixture uses
+// these models.
+const Epoch = 63
