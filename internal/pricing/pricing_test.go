@@ -359,6 +359,7 @@ func TestProviderSpecificRates(t *testing.T) {
 		{"openai/gpt-5.6-sol", 5, 30, 0.50},
 		{"opencode/gpt-5.6-sol", 2, 10, 0.20},
 		{"opencode/deepseek-v4-pro", 1.74, 3.48, 0.145},
+		{"opencode/deepseek-v4.1-flash-fast", 0.60, 2.40, 0.012},
 		{"opencode/deepseek-v4.1-flash-ultra-fast", 1.20, 4.80, 0.024},
 		{"opencode/amazon-ergo-1.0", 1.10, 3.30, 0.033},
 		{"opencode/qwen3.8-omni-flash", 0.113, 0.382, 0.014},
