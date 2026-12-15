@@ -852,9 +852,11 @@ var table = map[string][]DatedRate{
 	"opencode/claude-sonnet-5-5":   flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.10}),
 	"opencode/deepseek-v4-pro":     flat(Rate{Input: 1.74, Output: 3.48, CacheRead: 0.145}),
 	"opencode/deepseek-v4.1-flash": flat(Rate{Input: 0.12, Output: 0.48, CacheRead: 0.0024}),
-	// DeepSeek V4.1 Flash Ultra Fast, a faster serving of V4.1 Flash, is a separate
-	// Zen model at its own undiscounted price. Verified 2026-12-07:
+	// DeepSeek V4.1 Flash Fast and Ultra Fast, faster servings of V4.1 Flash, are
+	// separate Zen models at their own undiscounted prices, both temporary.
+	// Ultra Fast verified 2026-12-07, Fast 2026-12-15:
 	// https://opencode.ai/docs/zen
+	"opencode/deepseek-v4.1-flash-fast":       flat(Rate{Input: 0.60, Output: 2.40, CacheRead: 0.012}),
 	"opencode/deepseek-v4.1-flash-ultra-fast": flat(Rate{Input: 1.20, Output: 4.80, CacheRead: 0.024}),
 	"opencode/gemini-3.5-flash":               flat(Rate{Input: 1.50, Output: 9, CacheRead: 0.15}),
 	"opencode/gemini-3.5-flash-lite":          flat(Rate{Input: 0.30, Output: 2.50, CacheRead: 0.03}),

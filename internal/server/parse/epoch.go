@@ -617,4 +617,7 @@ package parse
 // openrouter/qwen/qwen3.8-flash returns to $0.15/$0.47 from 2026-12-14. Past
 // DeepSeek sessions after those dates are re-costed. No golden fixture uses
 // these models.
-const Epoch = 63
+//
+// Epoch 63 -> 64: price OpenCode Zen's temporary opencode/deepseek-v4.1-flash-fast
+// at $0.60/$2.40 (cached $0.012). No golden fixture uses this model.
+const Epoch = 64
