@@ -675,13 +675,36 @@ var table = map[string][]DatedRate{
 	"openrouter/deepseek/deepseek-v4-pro":          flat(Rate{Input: 0.772038, Output: 1.544076, CacheRead: 0.064337}),
 
 	// Other current coding models from the pi and OpenCode catalogs.
-	"moonshotai/kimi-k3":                    flat(Rate{Input: 3, Output: 15, CacheRead: 0.30}),
+	//
+	// The direct moonshotai/ rows follow Moonshot's own page. K3-series cache
+	// writes are billed by TTL (5-minute writes at the input rate, 1-hour writes
+	// at double); pi records no write duration, so the 5-minute rate is the write
+	// rate. K2-series models are being retired at the end of December 2026 and
+	// keep their rows for past sessions. Verified 2026-12-16:
+	// https://platform.kimi.ai/docs/pricing/chat
+	"moonshotai/kimi-k3":                    flat(Rate{Input: 3, Output: 15, CacheWrite: 3, CacheRead: 0.30}),
+	"moonshotai/kimi-k3.1-pro":              flat(Rate{Input: 2, Output: 10, CacheWrite: 2, CacheRead: 0.20}),
+	"moonshotai/kimi-k3.1-pro-highspeed":    flat(Rate{Input: 4, Output: 20, CacheWrite: 4, CacheRead: 0.20}),
+	"moonshotai/kimi-k2.6":                  flat(Rate{Input: 0.95, Output: 4, CacheRead: 0.16}),
+	"moonshotai/kimi-k2.7-code":             flat(Rate{Input: 0.95, Output: 4, CacheRead: 0.19}),
+	"moonshotai/kimi-k2.7-code-highspeed":   flat(Rate{Input: 1.90, Output: 8, CacheRead: 0.38}),
 	"kimi-coding/k3":                        flat(Rate{Input: 3, Output: 15, CacheRead: 0.30}),
 	"kimi-coding/kimi-for-coding":           flat(Rate{Input: 0.95, Output: 4, CacheRead: 0.19}),
 	"kimi-coding/kimi-for-coding-highspeed": flat(Rate{Input: 1.90, Output: 8, CacheRead: 0.38}),
 	"openrouter/moonshotai/kimi-k3":         flat(Rate{Input: 3, Output: 15, CacheRead: 0.30}),
 	"opencode-go/kimi-k3":                   flat(Rate{Input: 3, Output: 15, Reasoning: 15, CacheWrite: 3, CacheRead: 0.30}),
 	"minimax/minimax-m2.7":                  flat(Rate{Input: 0.30, Output: 1.20, CacheWrite: 0.375, CacheRead: 0.06}),
+	// The direct minimax/ rows follow MiniMax's own page, which lists no
+	// cache-write rate for M3 and later. M3 is a legacy model sold at a permanent
+	// 50% off its standard tier, doubling past 512K input tokens. M2.7 is no
+	// longer listed, so its row keeps the rate it was added with. Verified
+	// 2026-12-16: https://platform.minimax.io/docs/pricing/overview
+	"minimax/minimax-m4":           flat(Rate{Input: 0.80, Output: 3.10, CacheRead: 0.05}),
+	"minimax/minimax-m4-highspeed": flat(Rate{Input: 1.60, Output: 6.20, CacheRead: 0.10}),
+	"minimax/minimax-m3.1-flash":   flat(Rate{Input: 0.15, Output: 0.60, CacheRead: 0.015}),
+	"minimax/minimax-m3": {
+		{Rate: Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}, Long: over(512_000, Rate{Input: 0.60, Output: 2.40, CacheRead: 0.12})},
+	},
 	// OpenRouter now serves MiniMax M2.7 only through Groq, at $0.60/$1.80 with no
 	// cached-input rate. When the route changed is not published, so the window
 	// opens on the day it was verified:
@@ -734,16 +757,19 @@ var table = map[string][]DatedRate{
 	// page, https://opencode.ai/docs/console/go/, links it as "the current list of
 	// models"). Long-context tiers follow its "context gt N" overrides: Claude
 	// Haiku 5.5 over 100K, the GPT Luna models over 272K, Grok 4.7 over 200K,
-	// Qwen3.7 Plus over 256K, and MiniMax M3 over 512K. Go doubles DeepSeek V4 Pro
-	// and V4.1 Flash on weekdays 01:00-04:00 and 06:00-10:00 UTC; the table has no
+	// Qwen3.7 Plus over 256K, and MiniMax M3 over 512K. Go doubles DeepSeek V4 Pro,
+	// V4.1 Flash, and V4.1 Flash Fast on weekdays 01:00-04:00 and 06:00-10:00 UTC; the table has no
 	// time-of-day dimension, so those hours price at the base rate. Free and contributor-free models, and decision and embedding models,
 	// are left unpriced.
 	"opencode-go/claude-haiku-5-5": {
 		{Rate: Rate{Input: 0.10, Output: 0.50, Reasoning: 0.50, CacheWrite: 0.125, CacheRead: 0.01}, Long: over(100_000, Rate{Input: 0.50, Output: 2.50, Reasoning: 2.50, CacheWrite: 0.625, CacheRead: 0.05})},
 	},
 	"opencode-go/deepseek-v4.1-flash": flat(Rate{Input: 0.15, Output: 0.60, Reasoning: 0.60, CacheRead: 0.003}),
-	"opencode-go/gemini-4-argon":      flat(Rate{Input: 4, Output: 20, Reasoning: 20, CacheRead: 0.20}),
-	"opencode-go/glm-5.4":             flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
+	// Go sells the Fast variant at half Zen's price. Zen calls it temporary;
+	// Go gives no end date.
+	"opencode-go/deepseek-v4.1-flash-fast": flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.006}),
+	"opencode-go/gemini-4-argon":           flat(Rate{Input: 4, Output: 20, Reasoning: 20, CacheRead: 0.20}),
+	"opencode-go/glm-5.4":                  flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
 	"opencode-go/gpt-5.6-luna": {
 		{Rate: Rate{Input: 0.20, Output: 1.20, Reasoning: 1.20, CacheWrite: 0.25, CacheRead: 0.02}, Long: over(openaiLong, Rate{Input: 0.40, Output: 1.80, Reasoning: 1.80, CacheWrite: 0.50, CacheRead: 0.04})},
 	},
@@ -766,6 +792,7 @@ var table = map[string][]DatedRate{
 	"opencode-go/minimax-m4":                 flat(Rate{Input: 0.80, Output: 3.10, Reasoning: 3.10, CacheRead: 0.05}),
 	"opencode-go/muse-spark-1.2-contributor": flat(Rate{Input: 0.10, Output: 0.20, Reasoning: 0.20, CacheRead: 0.002}),
 	"opencode-go/muse-spark-1.3-contributor": flat(Rate{Input: 0.10, Output: 0.20, Reasoning: 0.20, CacheRead: 0.002}),
+	"opencode-go/muse-ember-1.1":             flat(Rate{Input: 0.07, Output: 0.35, Reasoning: 0.35, CacheRead: 0.002}),
 	"opencode-go/qwen3.7-plus": {
 		{Rate: Rate{Input: 0.40, Output: 1.60, Reasoning: 1.60, CacheWrite: 0.50, CacheRead: 0.04}, Long: over(256_000, Rate{Input: 1.20, Output: 4.80, Reasoning: 4.80, CacheWrite: 1.50, CacheRead: 0.12})},
 	},
