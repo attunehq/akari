@@ -1262,6 +1262,8 @@ func TestOpenCodeGoRates(t *testing.T) {
 		{"opencode-go/kimi-k3", 3, 15, 3, 0.30},
 		{"opencode-go/qwen4-max", 1.50, 4.50, 1.875, 0.075},
 		{"opencode-go/gpt-6-luna", 0.10, 0.50, 0.125, 0.01},
+		{"opencode-go/deepseek-v4.1-flash-fast", 0.30, 1.20, 0, 0.006},
+		{"opencode-go/muse-ember-1.1", 0.07, 0.35, 0, 0.002},
 	}
 	for _, c := range cases {
 		r, ok := RateAt(c.model, anytime)
@@ -1289,6 +1291,40 @@ func TestOpenCodeGoRates(t *testing.T) {
 		if !ok || r.Input != c.input || r.Output != c.output || r.Reasoning != c.output || r.CacheWrite != c.cacheWrite || r.CacheRead != c.cached {
 			t.Errorf("%s long rate = %+v (ok=%v), want %v/%v write %v cached %v", c.model, r, ok, c.input, c.output, c.cacheWrite, c.cached)
 		}
+	}
+}
+
+// TestDirectMoonshotAndMiniMaxRates pins the direct moonshotai/ and minimax/
+// routes pi records, including Moonshot's K3-series cache writes, the casing pi
+// uses for MiniMax model IDs, and MiniMax M3's long-context tier.
+func TestDirectMoonshotAndMiniMaxRates(t *testing.T) {
+	cases := []struct {
+		model                             string
+		input, output, cacheWrite, cached float64
+	}{
+		{"moonshotai/kimi-k3", 3, 15, 3, 0.30},
+		{"moonshotai/kimi-k3.1-pro", 2, 10, 2, 0.20},
+		{"moonshotai/kimi-k3.1-pro-highspeed", 4, 20, 4, 0.20},
+		{"moonshotai/kimi-k2.6", 0.95, 4, 0, 0.16},
+		{"moonshotai/kimi-k2.7-code", 0.95, 4, 0, 0.19},
+		{"moonshotai/kimi-k2.7-code-highspeed", 1.90, 8, 0, 0.38},
+		{"minimax/MiniMax-M4", 0.80, 3.10, 0, 0.05},
+		{"minimax/MiniMax-M4-Highspeed", 1.60, 6.20, 0, 0.10},
+		{"minimax/MiniMax-M3.1-Flash", 0.15, 0.60, 0, 0.015},
+		{"minimax/MiniMax-M3", 0.30, 1.20, 0, 0.06},
+	}
+	for _, c := range cases {
+		r, ok := RateAt(c.model, anytime)
+		if !ok || r.Input != c.input || r.Output != c.output || r.Reasoning != c.output || r.CacheWrite != c.cacheWrite || r.CacheRead != c.cached {
+			t.Errorf("%s rate = %+v (ok=%v), want %v/%v write %v cached %v", c.model, r, ok, c.input, c.output, c.cacheWrite, c.cached)
+		}
+	}
+	if !IsLongContext("minimax/MiniMax-M3", anytime, 512_001, 0, 0) || IsLongContext("minimax/MiniMax-M3", anytime, 512_000, 0, 0) {
+		t.Error("minimax/MiniMax-M3 long-context boundary is not 512000 exclusive")
+	}
+	r, ok := RateAtTier("minimax/MiniMax-M3", anytime, Tier{LongContext: true})
+	if !ok || r.Input != 0.60 || r.Output != 2.40 || r.CacheRead != 0.12 {
+		t.Errorf("minimax/MiniMax-M3 long rate = %+v (ok=%v), want 0.60/2.40 cached 0.12", r, ok)
 	}
 }
 

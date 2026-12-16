@@ -620,4 +620,10 @@ package parse
 //
 // Epoch 63 -> 64: price OpenCode Zen's temporary opencode/deepseek-v4.1-flash-fast
 // at $0.60/$2.40 (cached $0.012). No golden fixture uses this model.
-const Epoch = 64
+// Epoch 64 -> 65: give moonshotai/kimi-k3 Moonshot's $3 cache-write rate, so
+// past direct-Moonshot sessions with cache writes are re-costed. Price the
+// direct moonshotai/ K3.1 Pro, K3.1 Pro Highspeed, K2.6, K2.7 Code, and K2.7
+// Code Highspeed rows; the direct minimax/ M4, M4 Highspeed, M3.1 Flash, and
+// M3 rows; and OpenCode Go's deepseek-v4.1-flash-fast and muse-ember-1.1. No
+// golden fixture uses these models.
+const Epoch = 65
