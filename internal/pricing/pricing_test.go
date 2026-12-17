@@ -1312,6 +1312,7 @@ func TestDirectMoonshotAndMiniMaxRates(t *testing.T) {
 		{"minimax/MiniMax-M4-Highspeed", 1.60, 6.20, 0, 0.10},
 		{"minimax/MiniMax-M3.1-Flash", 0.15, 0.60, 0, 0.015},
 		{"minimax/MiniMax-M3", 0.30, 1.20, 0, 0.06},
+		{"minimax/DeepSeek-Flash", 0.15, 0.60, 0, 0.003},
 	}
 	for _, c := range cases {
 		r, ok := RateAt(c.model, anytime)
