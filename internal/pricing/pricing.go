@@ -500,11 +500,14 @@ var table = map[string][]DatedRate{
 	"gpt-5-codex": flat(Rate{Input: 1.25, Output: 10, CacheRead: 0.125}),
 	"gpt-5-mini":  flat(Rate{Input: 0.25, Output: 2, CacheRead: 0.025}),
 	"gpt-5-nano":  flat(Rate{Input: 0.05, Output: 0.40, CacheRead: 0.005}),
-	// gpt-5-pro, GPT-4.1, GPT-4o, and o3 are still listed models that Codex
-	// (-m), OpenCode, and pi can select. Their dated snapshots
-	// (gpt-4.1-2025-04-14, gpt-4o-2024-08-06, and so on) normalize to these keys.
-	// Like the other -pro tiers, gpt-5-pro and o3-pro offer no cached input.
-	// Verified 2026-11-27: https://developers.openai.com/api/docs/pricing
+	// gpt-5-pro, GPT-4.1, GPT-4o, and o3 are models that Codex (-m), OpenCode,
+	// and pi could select. OpenAI shut down the GPT-5 family and o3 on 2026-12-11
+	// and shuts down GPT-4.1 and GPT-4o on 2027-01-14; the rows stay for past
+	// sessions. Their dated snapshots (gpt-4.1-2025-04-14, gpt-4o-2024-08-06, and
+	// so on) normalize to these keys. Like the other -pro tiers, gpt-5-pro and
+	// o3-pro offer no cached input. Rates verified 2026-11-27:
+	// https://developers.openai.com/api/docs/pricing
+	// Shutdowns: https://developers.openai.com/api/docs/deprecations
 	"gpt-5-pro":    flat(Rate{Input: 15, Output: 120}),
 	"gpt-4.1":      flat(Rate{Input: 2, Output: 8, CacheRead: 0.50}),
 	"gpt-4.1-mini": flat(Rate{Input: 0.40, Output: 1.60, CacheRead: 0.10}),
@@ -705,6 +708,11 @@ var table = map[string][]DatedRate{
 	"minimax/minimax-m3": {
 		{Rate: Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}, Long: over(512_000, Rate{Input: 0.60, Output: 2.40, CacheRead: 0.12})},
 	},
+	// MiniMax also resells DeepSeek's V4.1 Flash 1214 as DeepSeek-Flash, on
+	// DeepSeek's own peak/off-peak schedule. Like the direct deepseek/ rows, Akari
+	// charges the off-peak rate. Verified 2026-12-17:
+	// https://platform.minimax.io/docs/pricing/overview ("Third-Party Models")
+	"minimax/deepseek-flash": flat(Rate{Input: 0.15, Output: 0.60, CacheRead: 0.003}),
 	// OpenRouter now serves MiniMax M2.7 only through Groq, at $0.60/$1.80 with no
 	// cached-input rate. When the route changed is not published, so the window
 	// opens on the day it was verified:

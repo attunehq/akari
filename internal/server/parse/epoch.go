@@ -626,4 +626,8 @@ package parse
 // Code Highspeed rows; the direct minimax/ M4, M4 Highspeed, M3.1 Flash, and
 // M3 rows; and OpenCode Go's deepseek-v4.1-flash-fast and muse-ember-1.1. No
 // golden fixture uses these models.
-const Epoch = 65
+//
+// Epoch 65 -> 66: price minimax/deepseek-flash, MiniMax's resale of DeepSeek
+// V4.1 Flash 1214, at DeepSeek's off-peak $0.15/$0.60 (cached $0.003). No
+// golden fixture uses this model.
+const Epoch = 66
