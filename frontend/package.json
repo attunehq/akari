@@ -14,14 +14,14 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.8",
     "recharts": "^3.11.3",
     "remark-gfm": "^4.0.1",
     "swagger-ui-react": "^5.36.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@redocly/cli": "2.94.0",
+    "@redocly/cli": "2.96.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
@@ -30,7 +30,7 @@
     "@types/swagger-ui-react": "^5.18.0",
     "@vitejs/plugin-react": "^6.3.1",
     "happy-dom": "^21.0.4",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "8.4.4",
     "vitest": "^5.1.2"
   }
