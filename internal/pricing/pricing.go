@@ -291,7 +291,7 @@ var table = map[string][]DatedRate{
 	// https://platform.claude.com/docs/en/about-claude/pricing
 	//
 	// Fast mode (DatedRate.Fast) is sold on Fable 5.2, Mythos 5.2, Opus 5.5, and
-	// Opus 5 only, at $16/$80, $16/$80, $8/$40, and $10/$50. "Prompt caching
+	// Opus 5 (and was on Opus 4.6 through 4.8, below), at $16/$80, $16/$80, $8/$40, and $10/$50. "Prompt caching
 	// multipliers apply on top of fast mode pricing", so each fast rate keeps its
 	// model's cache multipliers on the fast input: 1.25x and 2x writes, and the
 	// model's own read multiplier (0.025x on the 5.2 pair, 0.05x on Opus 5.5, 0.1x
@@ -315,9 +315,29 @@ var table = map[string][]DatedRate{
 	"claude-opus-4-0": flat(Rate{Input: 15, Output: 75, CacheWrite: 18.75, CacheWrite1h: 30, CacheRead: 1.50}),
 	"claude-opus-4-1": flat(Rate{Input: 15, Output: 75, CacheWrite: 18.75, CacheWrite1h: 30, CacheRead: 1.50}),
 	"claude-opus-4-5": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50}),
-	"claude-opus-4-6": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50}),
-	"claude-opus-4-7": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50}),
-	"claude-opus-4-8": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50}),
+	// Opus 4.6, 4.7, and 4.8 sold fast mode before Anthropic withdrew it: 4.6 and
+	// 4.7 at $30/$150 (6x), 4.8 at $10/$50 (2x, deprecated and then retired on
+	// 2026-11-30), each with the 0.1x read and 1.25x/2x writes on the fast input.
+	// Anthropic's current page no longer lists them, so the source is its own
+	// pricing page as archived, "Fast mode pricing" section:
+	// https://web.archive.org/web/20260601063217/https://platform.claude.com/docs/en/about-claude/pricing
+	// https://web.archive.org/web/20261130002126/https://platform.claude.com/docs/en/about-claude/pricing
+	// The fast rate needs no end date: usage.speed records the speed a request
+	// actually ran at, and a fast request to a model without fast mode errors or
+	// runs (and records) standard, per
+	// https://platform.claude.com/docs/en/build-with-claude/fast-mode
+	"claude-opus-4-6": {{
+		Rate: Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50},
+		Fast: &Rate{Input: 30, Output: 150, CacheWrite: 37.50, CacheWrite1h: 60, CacheRead: 3},
+	}},
+	"claude-opus-4-7": {{
+		Rate: Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50},
+		Fast: &Rate{Input: 30, Output: 150, CacheWrite: 37.50, CacheWrite1h: 60, CacheRead: 3},
+	}},
+	"claude-opus-4-8": {{
+		Rate: Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50},
+		Fast: &Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheWrite1h: 20, CacheRead: 1.00},
+	}},
 	// Opus 5 and 5.5 carry fast mode (see the 5.2 pair above).
 	"claude-opus-5": {{
 		Rate: Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50},

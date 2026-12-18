@@ -630,4 +630,9 @@ package parse
 // Epoch 65 -> 66: price minimax/deepseek-flash, MiniMax's resale of DeepSeek
 // V4.1 Flash 1214, at DeepSeek's off-peak $0.15/$0.60 (cached $0.003). No
 // golden fixture uses this model.
-const Epoch = 66
+//
+// Epoch 66 -> 67: give claude-opus-4-6 and -4-7 their former $30/$150 fast-mode
+// rate and claude-opus-4-8 its $10/$50 one, from Anthropic's archived pricing
+// page, so past fast-mode requests on them, which priced at the standard rate,
+// are re-costed. No golden fixture runs these models in fast mode.
+const Epoch = 67
