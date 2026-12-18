@@ -736,8 +736,8 @@ func TestCostCacheWriteDurations(t *testing.T) {
 	}
 }
 
-// TestFastModeRates pins Anthropic's published fast-mode prices for the four
-// models that sell it, every column: input and output from the "Fast mode
+// TestFastModeRates pins Anthropic's published fast-mode prices for the models
+// that sell or sold it, every column: input and output from the "Fast mode
 // pricing" table, and the cache columns at the model's own multipliers on the
 // fast input (1.25x and 2x writes, and the read multiplier the standard rate
 // uses), since "prompt caching multipliers apply on top of fast mode pricing".
@@ -747,11 +747,15 @@ func TestFastModeRates(t *testing.T) {
 	cases := []struct {
 		model                            string
 		input, output, cw5m, cw1h, cread float64
+		multiple                         float64 // fast cost over standard
 	}{
-		{"claude-fable-5-2", 16, 80, 20, 32, 0.40},  // read 0.025x
-		{"claude-mythos-5-2", 16, 80, 20, 32, 0.40}, // read 0.025x
-		{"claude-opus-5-5", 8, 40, 10, 16, 0.40},    // read 0.05x
-		{"claude-opus-5", 10, 50, 12.50, 20, 1.00},  // read 0.1x
+		{"claude-fable-5-2", 16, 80, 20, 32, 0.40, 2},  // read 0.025x
+		{"claude-mythos-5-2", 16, 80, 20, 32, 0.40, 2}, // read 0.025x
+		{"claude-opus-5-5", 8, 40, 10, 16, 0.40, 2},    // read 0.05x
+		{"claude-opus-5", 10, 50, 12.50, 20, 1.00, 2},  // read 0.1x
+		{"claude-opus-4-8", 10, 50, 12.50, 20, 1.00, 2},
+		{"claude-opus-4-7", 30, 150, 37.50, 60, 3, 6},
+		{"claude-opus-4-6", 30, 150, 37.50, 60, 3, 6},
 	}
 	for _, c := range cases {
 		t.Run(c.model, func(t *testing.T) {
@@ -778,8 +782,8 @@ func TestFastModeRates(t *testing.T) {
 				}
 			}
 			stdCost, _ := Cost(c.model, anytime, false, 1_000_000, 1_000_000, 1_000_000, 400_000, 1_000_000, 0)
-			if math.Abs(wantCost-2*stdCost) > 1e-9 {
-				t.Errorf("fast cost %v, want twice the standard %v (every published fast rate is 2x)", wantCost, stdCost)
+			if math.Abs(wantCost-c.multiple*stdCost) > 1e-9 {
+				t.Errorf("fast cost %v, want %vx the standard %v", wantCost, c.multiple, stdCost)
 			}
 			wantSaving := (c.input - c.cread) + 0.6*(c.input-c.cw5m) + 0.4*(c.input-c.cw1h)
 			if got := CacheSavings(c.model, anytime, Tier{Fast: true}, 1_000_000, 1_000_000, 400_000); math.Abs(got-wantSaving) > 1e-9 {
@@ -791,9 +795,12 @@ func TestFastModeRates(t *testing.T) {
 
 // TestFastModeOnlyOnPublishedModels pins which models carry a fast rate, so a
 // fast flag on any other model prices at its standard rate. Fast mode is a
-// per-model product, not a family property: Fable 5.1 and Opus 4.8 have none.
+// per-model product, not a family property: Fable 5.1 and Opus 4.5 have none.
 func TestFastModeOnlyOnPublishedModels(t *testing.T) {
-	want := map[string]bool{"claude-fable-5-2": true, "claude-mythos-5-2": true, "claude-opus-5-5": true, "claude-opus-5": true}
+	want := map[string]bool{
+		"claude-fable-5-2": true, "claude-mythos-5-2": true, "claude-opus-5-5": true, "claude-opus-5": true,
+		"claude-opus-4-8": true, "claude-opus-4-7": true, "claude-opus-4-6": true,
+	}
 	for _, rates := range []map[string][]DatedRate{table, undisclosedRates} {
 		for model, windows := range rates {
 			for _, w := range windows {
@@ -803,7 +810,7 @@ func TestFastModeOnlyOnPublishedModels(t *testing.T) {
 			}
 		}
 	}
-	for _, model := range []string{"claude-sonnet-5-5", "claude-fable-5-1", "claude-opus-4-8", "gpt-6-sol"} {
+	for _, model := range []string{"claude-sonnet-5-5", "claude-fable-5-1", "claude-opus-4-5", "gpt-6-sol"} {
 		fast, _ := Cost(model, anytime, true, 100_000, 10_000, 1_000, 500, 50_000, 0)
 		std, _ := Cost(model, anytime, false, 100_000, 10_000, 1_000, 500, 50_000, 0)
 		if fast != std || fast == 0 {

@@ -223,8 +223,10 @@ provider row, carries 0: their logs record one write total.
 ## Fast mode
 
 Anthropic sells fast mode on a few Claude models (Fable 5.2, Mythos 5.2, Opus
-5.5, Opus 5) at a premium rate for the whole request, whatever its prompt size,
-with the usual cache multipliers on top. Claude Code records each request's
+5.5, Opus 5, and formerly Opus 4.6 through 4.8) at a premium rate for the whole
+request, whatever its prompt size, with the usual cache multipliers on top. A
+withdrawn fast rate stays in the table without an end date, because
+`usage.speed` records the speed a request actually ran at. Claude Code records each request's
 speed (`usage.speed`), the Claude reducer carries it, and the rebuild stores it
 as `usage_events.fast_mode`; the fast rate sits beside each model's window in
 `internal/pricing` (`DatedRate.Fast`) and takes precedence over a long-context
