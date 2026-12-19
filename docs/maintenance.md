@@ -76,7 +76,7 @@ On top of that, the agent checks what Dependabot cannot:
 
 Compare `internal/pricing/pricing.go` against the providers' official pricing
 pages: the URLs cited in that file (Anthropic, OpenAI, xAI, Google), plus Z.AI
-for GLM and https://opencode.ai/docs/zen for the `opencode/` (OpenCode Zen) rows.
+for GLM and https://opencode.ai/docs/console/models/ for the `opencode/` (OpenCode Zen) rows.
 Zen sells each model at one fixed price, so its rows are exact; mirror its
 token-billed chat models and watch its promotion end dates. The `opencode-go/`
 (OpenCode Go) rows mirror the paid chat models in OpenCode's own Go catalog,

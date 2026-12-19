@@ -372,6 +372,11 @@ func TestProviderSpecificRates(t *testing.T) {
 		{"opencode/kimi-k3.1-pro", 2, 10, 0.20},
 		{"opencode/kimi-k2.5", 0.60, 3, 0.10},
 		{"opencode/kimi-k2.6", 0.95, 4, 0.16},
+		{"google/gemini-helium", 1.50, 7.50, 0.075},
+		{"opencode/gemini-helium", 1.50, 7.50, 0.075},
+		{"opencode/glm-5.3-fast", 2.80, 8.80, 0.52},
+		{"opencode/kimi-k3.1-pro-fast", 4, 20, 0.40},
+		{"opencode/muse-ember-1.1", 0.07, 0.35, 0.002},
 	}
 	for _, c := range cases {
 		r, ok := RateAt(c.model, anytime)
@@ -1422,6 +1427,7 @@ func TestGoogleGemini4PaidCacheWrites(t *testing.T) {
 		{"google/gemini-4-hydrogen", 1.50, 1.875, 0.075},
 		{"google-ai-plan/gemini-4-hydrogen", 1.50, 1.875, 0.075},
 		{"google-ai-ultra/gemini-4-hydrogen", 1.50, 1.875, 0.075},
+		{"google/gemini-helium", 1.50, 1.875, 0.075},
 	}
 	for _, c := range cases {
 		r, ok := RateAt(c.model, before)
@@ -1433,7 +1439,7 @@ func TestGoogleGemini4PaidCacheWrites(t *testing.T) {
 			t.Errorf("%s from Jan 12 = %+v (ok=%v), want input %v, write %v, read %v", c.model, r, ok, c.input, c.write, c.read)
 		}
 	}
-	for _, model := range []string{"google/gemini-3.8-flash", "google/gemini-3.5-flash-lite", "opencode/gemini-4-carbon", "opencode-go/gemini-4-argon"} {
+	for _, model := range []string{"google/gemini-3.8-flash", "google/gemini-3.5-flash-lite", "opencode/gemini-4-carbon", "opencode/gemini-helium", "opencode-go/gemini-4-argon"} {
 		if r, ok := RateAt(model, googleGemini4PaidWrites); !ok || r.CacheWrite != 0 {
 			t.Errorf("%s from Jan 12 = %+v (ok=%v), want free cache writes", model, r, ok)
 		}
