@@ -154,7 +154,7 @@ var deepseekPeakPricing = time.Date(2026, 8, 17, 0, 0, 0, 0, time.UTC)
 var deepseekV41Flash = time.Date(2026, 9, 10, 0, 0, 0, 0, time.UTC)
 
 // OpenCode Zen windows (see the opencode/ block in table). zenVerified is the day
-// the Zen rows were last checked against https://opencode.ai/docs/zen; a Zen row
+// the Zen rows were last checked against https://opencode.ai/docs/console/models/; a Zen row
 // whose price had moved since its previous snapshot changes on this date, since
 // Zen publishes no history to place the change more precisely. Zen discounts
 // Gemini 3.6, 3.7, and 3.8 Flash by 50% "through December 31, 2026", and ran the
@@ -171,7 +171,7 @@ var (
 )
 
 // Google's Gemini API list prices, standard paid tier, verified 2026-12-11:
-// https://ai.google.dev/gemini-api/docs/pricing
+// https://aistudio.google.com/docs/pricing
 // These models cache implicitly, and output includes thinking tokens. Hourly
 // cache-storage fees are not a per-token rate and are not modeled. Gemini 4
 // Argon is deprecated and Google bills it at Carbon's rate.
@@ -179,11 +179,19 @@ var (
 // Cache writes are free until January 12, 2027. From then on, "cache writes on
 // all Gemini 4 models cost 1.25x your service tier's base input rate"; cached
 // reads stay at 0.05x. Gemini 3.x keeps free writes. Verified 2026-12-12:
-// https://ai.google.dev/gemini-api/docs/caching#gemini-4-caching-pricing-changes
+// https://aistudio.google.com/docs/caching#gemini-4-caching-pricing-changes
 // and the pricing page above.
 //
+// Gemini Helium (gemini-helium), released 2026-12-18 to succeed Gemini 4
+// Hydrogen, lists Hydrogen's exact prices. Its ID drops the "4", but Google's
+// caching page lists it among the Gemini 4 models (implicit caching only, the
+// 95% read discount, the 4,096-token floor), so it takes the same January 12
+// cache-write charge. Verified 2026-12-19:
+// https://aistudio.google.com/docs/pricing#gemini-helium and
+// https://aistudio.google.com/docs/changelog (December 18 entry).
+//
 // Gemini 4 Carbon launched at an introductory $2/$10 "through November 30, 2026"
-// (https://ai.google.dev/gemini-api/docs/changelog, November 10 and December 1
+// (https://aistudio.google.com/docs/changelog, November 10 and December 1
 // entries). Google never published the introductory cached-input rate; Akari
 // keeps Carbon's 5% cache-read ratio, which is also the rate OpenCode Zen charged
 // for Carbon during the same promotion. Argon's introductory period ended on the
@@ -193,7 +201,7 @@ var (
 // Gemini 3.6 and 3.8 Flash list $0.75/$3.75 "through December 31, 2026" and
 // $1.50/$7.50 "starting January 1, 2027". Gemini 3.7 Flash is deprecated and its
 // API requests route to and bill as 3.8 Flash
-// (https://ai.google.dev/gemini-api/docs/deprecations).
+// (https://aistudio.google.com/docs/deprecations).
 var (
 	googleGemini4IntroEnd     = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	googleGeminiFlashIntroEnd = time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -840,6 +848,7 @@ var table = map[string][]DatedRate{
 	"google/gemini-4-carbon":                googleCarbon(),
 	"google/gemini-4-neon":                  googleGemini4(googleGemini4Neon, googleGemini4NeonPaidWrites),
 	"google/gemini-4-hydrogen":              googleGemini4(googleGemini4Hydrogen, googleGemini4HydrogenPaidWrites),
+	"google/gemini-helium":                  googleGemini4(googleGemini4Hydrogen, googleGemini4HydrogenPaidWrites),
 	"google/gemini-3.5-flash-lite":          flat(googleGemini35FlashLite),
 	"google/gemini-3.6-flash":               googleFlash(),
 	"google/gemini-3.7-flash":               googleFlash(),
@@ -870,7 +879,7 @@ var table = map[string][]DatedRate{
 	// sells each model at one fixed price, with no routing to cheaper hosts, so
 	// these rates are exact rather than estimates (contrast OpenRouter, whose
 	// entries are its listed price and whose upstream host is not logged). The
-	// block mirrors the token-billed chat models on https://opencode.ai/docs/zen,
+	// block mirrors the token-billed chat models on https://opencode.ai/docs/console/models/,
 	// verified 2026-12-02 against the same rates in models.dev's opencode catalog.
 	// Free models stay unpriced, like Z.AI's free tiers, and so do the embedding,
 	// image, voice, and "decision" models no coding session reports. Zen's long-
@@ -884,7 +893,7 @@ var table = map[string][]DatedRate{
 	// publishes with no end date: when Zen drops one, add a dated window.
 	//
 	// Amazon Ergo 1.0 bills cache writes at 1.25x input. Verified 2026-12-08:
-	// https://opencode.ai/docs/zen
+	// https://opencode.ai/docs/console/models/
 	"opencode/amazon-ergo-1.0":  flat(Rate{Input: 1.10, Output: 3.30, CacheWrite: 1.375, CacheRead: 0.033}),
 	"opencode/claude-fable-5":   flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheRead: 1}),
 	"opencode/claude-fable-5-1": flat(Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheRead: 0.25}),
@@ -910,7 +919,7 @@ var table = map[string][]DatedRate{
 	// DeepSeek V4.1 Flash Fast and Ultra Fast, faster servings of V4.1 Flash, are
 	// separate Zen models at their own undiscounted prices, both temporary.
 	// Ultra Fast verified 2026-12-07, Fast 2026-12-15:
-	// https://opencode.ai/docs/zen
+	// https://opencode.ai/docs/console/models/
 	"opencode/deepseek-v4.1-flash-fast":       flat(Rate{Input: 0.60, Output: 2.40, CacheRead: 0.012}),
 	"opencode/deepseek-v4.1-flash-ultra-fast": flat(Rate{Input: 1.20, Output: 4.80, CacheRead: 0.024}),
 	"opencode/gemini-3.5-flash":               flat(Rate{Input: 1.50, Output: 9, CacheRead: 0.15}),
@@ -936,10 +945,15 @@ var table = map[string][]DatedRate{
 		{Rate: zenGemini4Promo},
 		{From: zenGemini4PromoEnd, Rate: zenGemini4},
 	},
-	"opencode/gemini-4-hydrogen":   flat(Rate{Input: 1.50, Output: 7.50, CacheRead: 0.075}),
-	"opencode/gemini-4-neon":       flat(Rate{Input: 3, Output: 15, CacheRead: 0.15}),
-	"opencode/glm-5.3":             flat(Rate{Input: 0.56, Output: 1.76, CacheRead: 0.104}),
-	"opencode/glm-5.3-flash":       flat(Rate{Input: 0.15, Output: 0.50, CacheRead: 0.03}),
+	"opencode/gemini-4-hydrogen": flat(Rate{Input: 1.50, Output: 7.50, CacheRead: 0.075}),
+	"opencode/gemini-4-neon":     flat(Rate{Input: 3, Output: 15, CacheRead: 0.15}),
+	"opencode/gemini-helium":     flat(Rate{Input: 1.50, Output: 7.50, CacheRead: 0.075}),
+	"opencode/glm-5.3":           flat(Rate{Input: 0.56, Output: 1.76, CacheRead: 0.104}),
+	"opencode/glm-5.3-flash":     flat(Rate{Input: 0.15, Output: 0.50, CacheRead: 0.03}),
+	// GLM 5.3 Fast and Kimi K3.1 Pro Fast are faster servings at their own
+	// prices, both temporary on Zen. Gemini Helium, these two, and Muse Ember
+	// 1.1 verified 2026-12-19: https://opencode.ai/docs/console/models/
+	"opencode/glm-5.3-fast":        flat(Rate{Input: 2.80, Output: 8.80, CacheRead: 0.52}),
 	"opencode/gpt-5":               flat(Rate{Input: 1.07, Output: 8.50, CacheRead: 0.107}),
 	"opencode/gpt-5-codex":         flat(Rate{Input: 1.07, Output: 8.50, CacheRead: 0.107}),
 	"opencode/gpt-5-nano":          flat(Rate{Input: 0.05, Output: 0.40, CacheRead: 0.005}),
@@ -1005,17 +1019,19 @@ var table = map[string][]DatedRate{
 	"opencode/grok-build-0.1": flat(Rate{Input: 1, Output: 2, CacheRead: 0.20}),
 	// Kimi K2.5 and K2.6 are still on Zen's price list (2026-12-03) though K2.5 is
 	// also in its deprecated list; Zen publishes no cache-write rate for either.
-	"opencode/kimi-k2.5":       flat(Rate{Input: 0.60, Output: 3, CacheRead: 0.10}),
-	"opencode/kimi-k2.6":       flat(Rate{Input: 0.95, Output: 4, CacheRead: 0.16}),
-	"opencode/kimi-k3":         flat(Rate{Input: 3, Output: 15, CacheWrite: 3, CacheRead: 0.30}),
-	"opencode/kimi-k3.1-pro":   flat(Rate{Input: 2, Output: 10, CacheWrite: 2, CacheRead: 0.20}),
-	"opencode/minimax-m2.5":    flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}),
-	"opencode/minimax-m2.7":    flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}),
-	"opencode/minimax-m3":      flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}),
-	"opencode/mistral-large-4": flat(Rate{Input: 0.68, Output: 2.09, CacheRead: 0.07}),
+	"opencode/kimi-k2.5":          flat(Rate{Input: 0.60, Output: 3, CacheRead: 0.10}),
+	"opencode/kimi-k2.6":          flat(Rate{Input: 0.95, Output: 4, CacheRead: 0.16}),
+	"opencode/kimi-k3":            flat(Rate{Input: 3, Output: 15, CacheWrite: 3, CacheRead: 0.30}),
+	"opencode/kimi-k3.1-pro":      flat(Rate{Input: 2, Output: 10, CacheWrite: 2, CacheRead: 0.20}),
+	"opencode/kimi-k3.1-pro-fast": flat(Rate{Input: 4, Output: 20, CacheWrite: 4, CacheRead: 0.40}),
+	"opencode/minimax-m2.5":       flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}),
+	"opencode/minimax-m2.7":       flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}),
+	"opencode/minimax-m3":         flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}),
+	"opencode/mistral-large-4":    flat(Rate{Input: 0.68, Output: 2.09, CacheRead: 0.07}),
 	"opencode/muse-ember-1.0": {
 		{Rate: Rate{Input: 0.10, Output: 0.50, CacheRead: 0.004}, Long: over(200_000, Rate{Input: 0.30, Output: 1.50, CacheRead: 0.012})},
 	},
+	"opencode/muse-ember-1.1":    flat(Rate{Input: 0.07, Output: 0.35, CacheRead: 0.002}),
 	"opencode/muse-spark-1.2":    flat(Rate{Input: 1.25, Output: 4.25, CacheRead: 0.15}),
 	"opencode/muse-spark-1.3":    flat(Rate{Input: 1.25, Output: 4.25, CacheRead: 0.15}),
 	"opencode/muse-wonder-1.0":   flat(Rate{Input: 4, Output: 20, CacheRead: 0.20}),
@@ -1026,7 +1042,7 @@ var table = map[string][]DatedRate{
 	"opencode/glm-5.2":           flat(Rate{Input: 1.40, Output: 4.40, CacheRead: 0.26}),
 	"opencode/deepseek-v4-flash": flat(Rate{Input: 0.14, Output: 0.28, CacheRead: 0.028}),
 	// Qwen3.8 Omni Flash bills cache writes at the input rate. Verified 2026-12-10:
-	// https://opencode.ai/docs/zen
+	// https://opencode.ai/docs/console/models/
 	"opencode/qwen3.8-omni-flash": flat(Rate{Input: 0.113, Output: 0.382, CacheWrite: 0.113, CacheRead: 0.014}),
 
 	// xAI Grok, as served through the Grok CLI (grok.com accounts). The Grok

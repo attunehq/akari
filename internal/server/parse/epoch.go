@@ -635,4 +635,9 @@ package parse
 // rate and claude-opus-4-8 its $10/$50 one, from Anthropic's archived pricing
 // page, so past fast-mode requests on them, which priced at the standard rate,
 // are re-costed. No golden fixture runs these models in fast mode.
-const Epoch = 67
+//
+// Epoch 67 -> 68: price Google's new Gemini Helium on google/ (Hydrogen's
+// rates, with the January 12, 2027 paid cache writes) and on OpenCode Zen, and
+// Zen's opencode/glm-5.3-fast, opencode/kimi-k3.1-pro-fast, and
+// opencode/muse-ember-1.1. No golden fixture uses these models.
+const Epoch = 68
