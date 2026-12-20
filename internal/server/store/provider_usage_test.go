@@ -255,7 +255,11 @@ func TestUnattachedProviderUsageCountsFleetWideOnly(t *testing.T) {
 		t.Fatalf("project: %v", err)
 	}
 
-	at := time.Date(2026, 8, 22, 9, 0, 0, 0, time.UTC)
+	// Anchor the fixture to yesterday, not a fixed date: Insights draws its
+	// trend grid back from now, at most maxTrendBuckets days, so a fixed date
+	// eventually falls off the grid and the Insights assertions below fail.
+	y := time.Now().UTC().AddDate(0, 0, -1)
+	at := time.Date(y.Year(), y.Month(), y.Day(), 9, 0, 0, 0, time.UTC)
 	sid := ingestOnly(t, st, user.ID, proj, "claude", "claude-1",
 		[]store.MessageDelta{{Ordinal: 0, Role: "user", Content: "hello"}},
 		[]usageRow{{Model: "claude-opus-5", In: 100, Out: 50, At: at, Cost: 4, SourceOffset: 0}})
