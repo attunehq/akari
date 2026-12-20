@@ -377,6 +377,9 @@ func TestProviderSpecificRates(t *testing.T) {
 		{"opencode/glm-5.3-fast", 2.80, 8.80, 0.52},
 		{"opencode/kimi-k3.1-pro-fast", 4, 20, 0.40},
 		{"opencode/muse-ember-1.1", 0.07, 0.35, 0.002},
+		{"opencode/hy4", 0.834, 2.501, 0.042},
+		{"opencode/minimax-m3.1-flash", 0.15, 0.60, 0.015},
+		{"opencode/nemotron-3.5-super-vl", 0.15, 0.50, 0.02},
 	}
 	for _, c := range cases {
 		r, ok := RateAt(c.model, anytime)
@@ -1276,6 +1279,8 @@ func TestOpenCodeGoRates(t *testing.T) {
 		{"opencode-go/gpt-6-luna", 0.10, 0.50, 0.125, 0.01},
 		{"opencode-go/deepseek-v4.1-flash-fast", 0.30, 1.20, 0, 0.006},
 		{"opencode-go/muse-ember-1.1", 0.07, 0.35, 0, 0.002},
+		{"opencode-go/glm-5.3-fast", 2.80, 8.80, 0, 0.52},
+		{"opencode-go/kimi-k3.1-pro-fast", 4, 20, 4, 0.40},
 	}
 	for _, c := range cases {
 		r, ok := RateAt(c.model, anytime)

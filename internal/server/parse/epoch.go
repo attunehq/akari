@@ -640,4 +640,9 @@ package parse
 // rates, with the January 12, 2027 paid cache writes) and on OpenCode Zen, and
 // Zen's opencode/glm-5.3-fast, opencode/kimi-k3.1-pro-fast, and
 // opencode/muse-ember-1.1. No golden fixture uses these models.
-const Epoch = 68
+//
+// Epoch 68 -> 69: price OpenCode Go's new opencode-go/glm-5.3-fast and
+// opencode-go/kimi-k3.1-pro-fast, and Zen's opencode/hy4,
+// opencode/minimax-m3.1-flash, and opencode/nemotron-3.5-super-vl. No golden
+// fixture uses these models.
+const Epoch = 69

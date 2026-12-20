@@ -662,6 +662,9 @@ var table = map[string][]DatedRate{
 	"openrouter/z-ai/glm-5.4": flat(Rate{Input: 1.40, Output: 4.40, CacheRead: 0.26}),
 	"opencode-go/glm-5.2":     flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
 	"opencode-go/glm-5.3":     flat(Rate{Input: 1.40, Output: 4.40, Reasoning: 4.40, CacheRead: 0.26}),
+	// Go added GLM-5.3 Fast on 2026-12-20 at Zen's price for it. Verified
+	// 2026-12-20: https://opencode.ai/inference/go/v1/models
+	"opencode-go/glm-5.3-fast": flat(Rate{Input: 2.80, Output: 8.80, Reasoning: 8.80, CacheRead: 0.52}),
 	"opencode-go/glm-5.3-flash": {
 		{Rate: Rate{Input: 0.075, Output: 0.25, Reasoning: 0.25, CacheRead: 0.015}},
 		{From: glm53FlashSticker, Rate: Rate{Input: 0.15, Output: 0.50, Reasoning: 0.50, CacheRead: 0.03}},
@@ -815,12 +818,14 @@ var table = map[string][]DatedRate{
 	"opencode-go/grok-4.7": {
 		{Rate: Rate{Input: 2, Output: 6, Reasoning: 6, CacheRead: 0.50}, Long: over(200_000, Rate{Input: 4, Output: 12, Reasoning: 12, CacheRead: 1})},
 	},
-	"opencode-go/hy4":             flat(Rate{Input: 0.834, Output: 2.501, Reasoning: 2.501, CacheRead: 0.042}),
-	"opencode-go/hy4-flash":       flat(Rate{Input: 0.07, Output: 0.281, Reasoning: 0.281, CacheRead: 0.003}),
-	"opencode-go/kimi-k3.1-pro":   flat(Rate{Input: 2, Output: 10, Reasoning: 10, CacheWrite: 2, CacheRead: 0.20}),
-	"opencode-go/longcat-2.5":     flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.006}),
-	"opencode-go/mimo-v2.6-flash": flat(Rate{Input: 0.14, Output: 0.28, Reasoning: 0.28, CacheRead: 0.0028}),
-	"opencode-go/mimo-v2.6-pro":   flat(Rate{Input: 0.435, Output: 0.87, Reasoning: 0.87, CacheRead: 0.003625}),
+	"opencode-go/hy4":           flat(Rate{Input: 0.834, Output: 2.501, Reasoning: 2.501, CacheRead: 0.042}),
+	"opencode-go/hy4-flash":     flat(Rate{Input: 0.07, Output: 0.281, Reasoning: 0.281, CacheRead: 0.003}),
+	"opencode-go/kimi-k3.1-pro": flat(Rate{Input: 2, Output: 10, Reasoning: 10, CacheWrite: 2, CacheRead: 0.20}),
+	// Kimi K3.1 Pro Fast joined Go on 2026-12-20 at Zen's price for it.
+	"opencode-go/kimi-k3.1-pro-fast": flat(Rate{Input: 4, Output: 20, Reasoning: 20, CacheWrite: 4, CacheRead: 0.40}),
+	"opencode-go/longcat-2.5":        flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.006}),
+	"opencode-go/mimo-v2.6-flash":    flat(Rate{Input: 0.14, Output: 0.28, Reasoning: 0.28, CacheRead: 0.0028}),
+	"opencode-go/mimo-v2.6-pro":      flat(Rate{Input: 0.435, Output: 0.87, Reasoning: 0.87, CacheRead: 0.003625}),
 	"opencode-go/minimax-m3": {
 		{Rate: Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.06}, Long: over(512_000, Rate{Input: 0.60, Output: 2.40, Reasoning: 2.40, CacheRead: 0.12})},
 	},
@@ -1027,7 +1032,13 @@ var table = map[string][]DatedRate{
 	"opencode/minimax-m2.5":       flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}),
 	"opencode/minimax-m2.7":       flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}),
 	"opencode/minimax-m3":         flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.06}),
-	"opencode/mistral-large-4":    flat(Rate{Input: 0.68, Output: 2.09, CacheRead: 0.07}),
+	// Hy4, MiniMax M3.1 Flash (whose cache writes bill at the input rate), and
+	// Nemotron 3.5 Super VL. Verified 2026-12-20:
+	// https://opencode.ai/docs/console/models/
+	"opencode/hy4":                   flat(Rate{Input: 0.834, Output: 2.501, CacheRead: 0.042}),
+	"opencode/minimax-m3.1-flash":    flat(Rate{Input: 0.15, Output: 0.60, CacheWrite: 0.15, CacheRead: 0.015}),
+	"opencode/nemotron-3.5-super-vl": flat(Rate{Input: 0.15, Output: 0.50, CacheRead: 0.02}),
+	"opencode/mistral-large-4":       flat(Rate{Input: 0.68, Output: 2.09, CacheRead: 0.07}),
 	"opencode/muse-ember-1.0": {
 		{Rate: Rate{Input: 0.10, Output: 0.50, CacheRead: 0.004}, Long: over(200_000, Rate{Input: 0.30, Output: 1.50, CacheRead: 0.012})},
 	},
