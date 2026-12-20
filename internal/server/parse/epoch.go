@@ -642,7 +642,8 @@ package parse
 // opencode/muse-ember-1.1. No golden fixture uses these models.
 //
 // Epoch 68 -> 69: price OpenCode Go's new opencode-go/glm-5.3-fast and
-// opencode-go/kimi-k3.1-pro-fast, and Zen's opencode/hy4,
-// opencode/minimax-m3.1-flash, and opencode/nemotron-3.5-super-vl. No golden
-// fixture uses these models.
+// opencode-go/kimi-k3.1-pro-fast; Zen's opencode/hy4,
+// opencode/minimax-m3.1-flash, and opencode/nemotron-3.5-super-vl; and
+// google-ai-plan/gemini-helium, OpenCode's new default Google AI plan model.
+// No golden fixture uses these models.
 const Epoch = 69

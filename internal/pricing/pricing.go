@@ -846,9 +846,12 @@ var table = map[string][]DatedRate{
 	// and pi. "google-ai-plan" (OpenCode) and "google-ai-ultra" (pi) are Google AI
 	// plan sign-ins that bill these models to a subscription; like openai-codex,
 	// Akari values that usage at the API list price (pi records it as $0). The
-	// plan routes serve exactly these four models; gemini-flash-lite-latest is a
-	// moving alias with no price of its own and stays unpriced. Each route has
-	// its own keys because there are no unqualified gemini-* keys to fall back to.
+	// plan routes serve exactly these four models, plus Gemini Helium on
+	// OpenCode's route, which OpenCode 2.6.5 (2026-12-19) made the default
+	// Google AI plan model (https://github.com/anomalyco/opencode/releases/tag/v2.6.5).
+	// gemini-flash-lite-latest is a moving alias with no price of its own and
+	// stays unpriced. Each route has its own keys because there are no
+	// unqualified gemini-* keys to fall back to.
 	"google/gemini-4-argon":                 googleGemini4(googleGemini4Carbon, googleGemini4CarbonPaidWrites),
 	"google/gemini-4-carbon":                googleCarbon(),
 	"google/gemini-4-neon":                  googleGemini4(googleGemini4Neon, googleGemini4NeonPaidWrites),
@@ -861,6 +864,7 @@ var table = map[string][]DatedRate{
 	"google-ai-plan/gemini-4-carbon":        googleCarbon(),
 	"google-ai-plan/gemini-4-neon":          googleGemini4(googleGemini4Neon, googleGemini4NeonPaidWrites),
 	"google-ai-plan/gemini-4-hydrogen":      googleGemini4(googleGemini4Hydrogen, googleGemini4HydrogenPaidWrites),
+	"google-ai-plan/gemini-helium":          googleGemini4(googleGemini4Hydrogen, googleGemini4HydrogenPaidWrites),
 	"google-ai-plan/gemini-3.5-flash-lite":  flat(googleGemini35FlashLite),
 	"google-ai-ultra/gemini-4-carbon":       googleCarbon(),
 	"google-ai-ultra/gemini-4-neon":         googleGemini4(googleGemini4Neon, googleGemini4NeonPaidWrites),

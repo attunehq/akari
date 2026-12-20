@@ -1433,6 +1433,7 @@ func TestGoogleGemini4PaidCacheWrites(t *testing.T) {
 		{"google-ai-plan/gemini-4-hydrogen", 1.50, 1.875, 0.075},
 		{"google-ai-ultra/gemini-4-hydrogen", 1.50, 1.875, 0.075},
 		{"google/gemini-helium", 1.50, 1.875, 0.075},
+		{"google-ai-plan/gemini-helium", 1.50, 1.875, 0.075},
 	}
 	for _, c := range cases {
 		r, ok := RateAt(c.model, before)
