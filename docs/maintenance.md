@@ -2,8 +2,9 @@
 
 Akari's routine maintenance is delegated to a coding agent that runs once a day
 (a T3 scheduled task on the maintainer's machine). Every run posts into one
-long-lived T3 thread, the maintenance thread, which is also where the agent and
-the maintainer talk. This page is its standing
+long-lived T3 thread, the maintenance thread, which keeps the record from one run
+to the next. The maintainer hears from it in Slack, only when something needs a
+decision. This page is its standing
 instruction set and the policy for what it may land on its own. Any agent doing
 dependency, pricing, or triage work should follow it, scheduled or not.
 
@@ -115,7 +116,7 @@ parser work and follow the epoch rule.
 
 An issue or PR needs attention when it has no maintainer response since its
 last outside activity and is not already waiting on Jess in the maintenance
-thread. For each one:
+thread's report. For each one:
 
 - **Bug with a clear cause**: fix it with a regression test, reference the
   issue in the PR (`Fixes #N`), and comment with what changed.
@@ -193,15 +194,17 @@ Land everything else on your own. Escalate these instead of merging:
 - A major upgrade whose behavior change the tests cannot prove.
 - Anything you are unsure about.
 
-Escalations go to Jess in the maintenance thread only. Do not file issues,
-add labels, assign her, or mention her on GitHub to ask. Do not merge the
+Escalations go to Jess in the run's one Slack message to her, and in the
+maintenance thread's report. Do not file issues, add labels, assign her, or
+mention her on GitHub to ask. Do not merge the
 escalated work. If code already exists, such as a Dependabot major, leave it
 unmerged; if you wrote it, a draft PR is fine so the diff is reviewable, and
-you link it in the thread. Say what you would do and why, the risk, and the
+you link it in the message. Say what you would do and why, the risk, and the
 exact decision you need. Then move on to the rest of the run.
 
 GitHub keeps no record of escalations, so start each run by reading the
-maintenance thread's recent history. Act on any answers Jess has given there.
+maintenance thread's recent history. Jess's answers arrive there, including the
+ones she gives in Slack; act on them.
 Carry forward questions that are still open rather than raising them as new.
 
 ## Report
