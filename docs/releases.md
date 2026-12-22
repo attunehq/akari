@@ -27,10 +27,11 @@ Do not edit a constant to mark a release, tag instead.
 ## Cutting a release
 
 1. Make sure `main` is in the state you want to ship.
-2. Create and push a version tag:
+2. Create and push a version tag, with the version as its message. Release tags
+   are signed, and Git refuses to sign a tag that has no message:
 
    ```sh
-   git tag v0.1.0
+   git tag -s -m v0.1.0 v0.1.0
    git push origin v0.1.0
    ```
 
