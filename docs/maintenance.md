@@ -157,8 +157,9 @@ tag. Then verify:
 - the `Release` workflow for the tag succeeded and the GitHub Release is
   published, not left as a draft
 - the server image is pullable anonymously
-  (`docker logout ghcr.io && docker manifest inspect
-  ghcr.io/attunehq/akari-server:<tag>`)
+  (`DOCKER_CONFIG=$(mktemp -d) docker manifest inspect
+  ghcr.io/attunehq/akari-server:<tag>`; the empty config holds no sign-in, and
+  leaves this machine's own alone)
 - a downloaded binary reports the tag from `akari version`
 
 The generated release notes are fine as they are. If a release is broken, fix
