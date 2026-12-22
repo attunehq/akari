@@ -651,4 +651,11 @@ package parse
 // and claude-sonnet-5-6, directly and on OpenCode Zen; OpenAI's gpt-6.2-cyber;
 // and google-ai-ultra/gemini-helium, pi's new default Google AI Ultra plan
 // model. No golden fixture uses these models.
-const Epoch = 70
+//
+// Epoch 70 -> 71: count the spend of a Grok subagent that outlives the turn that
+// spawned it. Grok leaves it out of every turn's usage, and the child's own
+// ledger was dropped as already counted, so it was counted nowhere. A Grok
+// turn_end event now lists such children as unbilled_subagents, and they keep
+// their ledger. The golden fixture's subagent finishes within its turn, so no
+// golden moves.
+const Epoch = 71

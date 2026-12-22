@@ -106,7 +106,8 @@ type SessionIdentityDelta struct {
 	// ChildSourceIDs are the source ids of subagents this transcript declared it
 	// spawned (Grok). A claim links the child like a child-declared parent key,
 	// and also marks the child's spend as aggregated into this session's usage,
-	// so the child's own rebuild writes no usage ledger.
+	// so the child's own rebuild writes no usage ledger, unless a turn_end event
+	// lists the child as unbilled (see usageAggregatedByParentTx).
 	ChildSourceIDs []string
 }
 
@@ -403,13 +404,14 @@ func (s *Store) linkDeclaredFamily(ctx context.Context, sessionID int64) error {
 	// (sessions.subagent_source_ids, Grok): the rebuilt session links up to a
 	// parent that claims it, and adopts children its own transcript claims.
 	// Because a claim also means the parent's usage aggregates the child's,
-	// a child that already rolled up a ledger of its own is marked due again
+	// a child linking up with a ledger of its own is marked due again
 	// (parser_epoch = 0), so its reparse re-runs the suppression check and
 	// drops the double-counted rows. The totals guard keeps the mark off
 	// children that never wrote usage: their projection is already correct,
 	// and an unconditional mark would force a pointless reparse of every
 	// child on every link. Linking fills parent_source_id too, so readers
-	// keyed on the child-declared column see one consistent story.
+	// keyed on the child-declared column see one consistent story. Adopted
+	// children are marked by the last statement, with the parent's others.
 	if _, err := s.Pool.Exec(ctx,
 		`WITH linked AS (
 		    UPDATE sessions AS child
@@ -432,33 +434,57 @@ func (s *Store) linkDeclaredFamily(ctx context.Context, sessionID int64) error {
 		return fmt.Errorf("link rebuilt session %d to claiming parent: %w", sessionID, err)
 	}
 	if _, err := s.Pool.Exec(ctx,
-		`WITH adopted AS (
-		    UPDATE sessions AS child
-		       SET parent_session_id = parent.id,
-		           parent_source_id = parent.source_session_id,
-		           relationship_type = 'subagent'
-		      FROM sessions AS parent
-		     WHERE parent.id = $1
-		       AND child.parent_session_id IS NULL
-		       AND child.user_id = parent.user_id
-		       AND child.agent = parent.agent
-		       AND child.id <> parent.id
-		       AND child.source_session_id = ANY(parent.subagent_source_ids)
-		 RETURNING child.id,
+		`UPDATE sessions AS child
+		    SET parent_session_id = parent.id,
+		        parent_source_id = parent.source_session_id,
+		        relationship_type = 'subagent'
+		   FROM sessions AS parent
+		  WHERE parent.id = $1
+		    AND child.parent_session_id IS NULL
+		    AND child.user_id = parent.user_id
+		    AND child.agent = parent.agent
+		    AND child.id <> parent.id
+		    AND child.source_session_id = ANY(parent.subagent_source_ids)`, sessionID); err != nil {
+		return fmt.Errorf("adopt claimed children of rebuilt session %d: %w", sessionID, err)
+	}
+	// Whether the parent's usage includes a child is known only once the turn
+	// that spawned it ends, which a later rebuild of the parent sees. So each
+	// rebuild marks due the claimed children whose ledger disagrees with the
+	// answer now: one the parent bills that still has a ledger, or one it leaves
+	// out that has none. An unbilled child with no usage to write is reparsed
+	// once per parent rebuild, never in a loop, since its own rebuild runs only
+	// the link-up above. Locking the child first makes the totals the ones a
+	// concurrent rebuild of it committed.
+	if _, err := s.Pool.Exec(ctx,
+		`WITH child AS (
+		    SELECT child.id,
 		           child.total_input_tokens + child.total_output_tokens
-		         + child.total_cache_write_tokens + child.total_cache_read_tokens > 0 AS has_ledger)
+		         + child.total_cache_write_tokens + child.total_cache_read_tokens > 0 AS has_ledger,
+		           EXISTS (
+		             SELECT 1 FROM session_events e
+		              WHERE e.session_id = parent.id
+		                AND e.kind = 'turn_end'
+		                AND e.attrs->'unbilled_subagents' ? child.source_session_id) AS unbilled
+		      FROM sessions AS child
+		      JOIN sessions AS parent ON parent.id = child.parent_session_id
+		     WHERE parent.id = $1
+		       AND child.source_session_id = ANY(parent.subagent_source_ids)
+		       FOR NO KEY UPDATE OF child)
 		 UPDATE session_raw
 		    SET parser_epoch = 0
-		  WHERE session_id IN (SELECT id FROM adopted WHERE has_ledger)`, sessionID); err != nil {
-		return fmt.Errorf("adopt claimed children of rebuilt session %d: %w", sessionID, err)
+		  WHERE session_id IN (SELECT id FROM child WHERE has_ledger <> unbilled)`, sessionID); err != nil {
+		return fmt.Errorf("mark claimed children of rebuilt session %d due: %w", sessionID, err)
 	}
 	return nil
 }
 
 // usageAggregatedByParentTx reports whether another session's transcript claims
-// this one as a spawned subagent (sessions.subagent_source_ids). A claiming
-// parent's own turn_completed usage aggregates the child's spend (Grok logs it
-// this way), so a claimed session's rebuild writes no usage ledger of its own.
+// this one as a spawned subagent (sessions.subagent_source_ids) and bills it. A
+// claiming parent's own turn_completed usage aggregates the child's spend (Grok
+// logs it this way), so a claimed session's rebuild writes no usage ledger of its
+// own. The exception is a child that outlived the turn that spawned it, which no
+// turn's usage includes: the parent's turn_end event names it in
+// unbilled_subagents, and its ledger is the only record of that spend.
 // Claude and Codex subagents bill their own API calls and their parents declare
 // no claims, so the check is naturally false for them.
 //
@@ -478,7 +504,12 @@ func usageAggregatedByParentTx(ctx context.Context, tx pgx.Tx, sessionID int64) 
 		       AND parent.agent = child.agent
 		       AND parent.id <> child.id
 		       AND parent.subagent_source_ids @> ARRAY[child.source_session_id]
-		     WHERE child.id = $1)`, sessionID).Scan(&claimed); err != nil {
+		     WHERE child.id = $1
+		       AND NOT EXISTS (
+		         SELECT 1 FROM session_events e
+		          WHERE e.session_id = parent.id
+		            AND e.kind = 'turn_end'
+		            AND e.attrs->'unbilled_subagents' ? child.source_session_id))`, sessionID).Scan(&claimed); err != nil {
 		return false, fmt.Errorf("check aggregating parent for session %d: %w", sessionID, err)
 	}
 	return claimed, nil

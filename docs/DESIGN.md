@@ -232,7 +232,9 @@ names its parent thread inside its transcript, while a Grok parent claims its
 children (its transcript's `subagent_spawned` updates; the child's own files
 never name the parent). A Grok parent's reported usage also aggregates its
 children's spend, so a claimed child keeps its full transcript but the rebuild
-writes no usage ledger for it: the spend counts once, on the parent.
+writes no usage ledger for it: the spend counts once, on the parent. A subagent
+that outlives the turn that spawned it is in no turn's usage, so it keeps its
+ledger; the parent's `turn_end` event names it in `unbilled_subagents`.
 
 Cross-user duplication is expected and kept: if two people run agents in the same
 repo, those are two sessions (different `user_id`), both visible to everyone and

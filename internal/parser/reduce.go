@@ -95,7 +95,10 @@ const (
 	// boundary with no figures, so its attrs are empty.
 	EventCompaction = "compaction"
 	// EventTurnEnd: turn telemetry. Codex task_complete carries duration_ms and
-	// ttft_ms; Claude turn_duration carries duration_ms and message_count.
+	// ttft_ms; Claude turn_duration carries duration_ms and message_count. Grok
+	// turn_completed carries duration_ms, model_calls, and stop_reason, plus
+	// unbilled_subagents when the turn's usage leaves any out: the source ids of
+	// the subagents still running as it ended (see grokEndTurn).
 	EventTurnEnd = "turn_end"
 	// EventTurnAborted: an interrupted turn; reason and duration_ms.
 	EventTurnAborted = "turn_aborted"
@@ -340,6 +343,10 @@ type reducer struct {
 	// flushes the run (see flushGrokUser). Empty for other agents.
 	grokUser   []string
 	grokUserTS time.Time
+
+	// grokRunning holds the source ids of the subagents this Grok turn spawned
+	// that have not finished, in spawn order.
+	grokRunning []string
 
 	// seenAttach dedups attachments by their content key within this region so the
 	// same image carried by more than one event (a Codex image_generation_call and
