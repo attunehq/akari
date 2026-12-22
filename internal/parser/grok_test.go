@@ -3,7 +3,10 @@ package parser
 import (
 	"fmt"
 	"math"
+	"slices"
 	"testing"
+
+	"github.com/tidwall/gjson"
 )
 
 func grokTurnCompleted(usage string) []byte {
@@ -127,5 +130,40 @@ func TestGrokReportedCost(t *testing.T) {
 				assertGrokCost(t, got[model], want)
 			}
 		})
+	}
+}
+
+// TestGrokUnbilledSubagents pins which subagents a turn's usage leaves out: the
+// ones still running as it ends. One that finished first is billed by the turn,
+// and one named once is not named again by the turn its finish wakes.
+func TestGrokUnbilledSubagents(t *testing.T) {
+	line := func(update string) string {
+		return `{"timestamp":1709280006,"method":"_x.ai/session/update","params":{"update":{` + update + `}}}` + "\n"
+	}
+	spawned := func(id string) string {
+		return line(`"sessionUpdate":"subagent_spawned","child_session_id":"` + id + `"`)
+	}
+	finished := func(id string) string {
+		return line(`"sessionUpdate":"subagent_finished","child_session_id":"` + id + `","status":"completed"`)
+	}
+	turn := func(id string) string {
+		return line(`"sessionUpdate":"turn_completed","prompt_id":"` + id + `","usage":{}`)
+	}
+
+	raw := spawned("quick") + spawned("slow") + spawned("slower") + finished("quick") + turn("p-1") +
+		finished("slow") + turn("subagent-completed-slow") + finished("slower") + turn("subagent-completed-slower")
+	s, err := Parse(AgentGrok, []byte(raw))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	var got []string
+	for _, e := range s.Events {
+		if e.Kind == EventTurnEnd {
+			got = append(got, gjson.Get(e.AttrsJSON, "unbilled_subagents").Raw)
+		}
+	}
+	want := []string{`["slow","slower"]`, "", ""}
+	if !slices.Equal(got, want) {
+		t.Errorf("unbilled_subagents by turn = %q, want %q", got, want)
 	}
 }

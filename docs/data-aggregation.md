@@ -35,7 +35,9 @@ that has none.
    aggregates the child's spend. The child's rebuild suppresses its rows (see
    `store.RebuildSession`), so summing the ledger counts that spend exactly
    once, on the parent, and the subagent cost-share panel attributes Grok
-   delegation spend to the parent rather than the child.
+   delegation spend to the parent rather than the child. A background subagent
+   still running when its parent's turn ends is the exception: Grok leaves it
+   out of the parent's usage, so it keeps its own rows.
 
 2. **The session rollups: `sessions.total_*`.** Per-session running totals
    (`total_input_tokens`, `total_output_tokens`, `total_cache_read_tokens`,

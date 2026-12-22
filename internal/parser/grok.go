@@ -2,6 +2,7 @@ package parser
 
 import (
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -16,11 +17,16 @@ import (
 // whole blocks, but the reducer still folds a chunk run so a streamed split would
 // parse the same); tool calls arrive as a tool_call line whose result is a later
 // tool_call_update carrying a status, back-patched by toolCallId; turn_completed
-// closes the turn and carries the turn's token usage per model, which includes any
-// subagent's spend. A subagent's own transcript never names its parent, so the
-// parent's subagent_spawned updates are the one place the relationship exists:
-// they land in Identity.ChildSourceIDs, and the store links the claimed children
-// and drops their own usage ledger so the spend counts once.
+// closes the turn and carries the turn's token usage per model, which includes the
+// spend of each subagent that finished before it. A subagent's own transcript never
+// names its parent, so the parent's subagent_spawned updates are the one place the
+// relationship exists: they land in Identity.ChildSourceIDs, and the store links the
+// claimed children and drops their own usage ledger so the spend counts once.
+//
+// A background subagent can outlive the turn that spawned it. No turn's usage ever
+// includes that one, not even the turn its finish wakes, so the turn_end event lists
+// it under unbilled_subagents and the store keeps its ledger (measured on Grok
+// 1.0.116; the session total in Grok's own usage.json agrees).
 func (r *reducer) reduceGrok(region []byte, base int64) error {
 	return eachLine(region, base, func(line []byte, offset int64) error {
 		if !gjson.ValidBytes(line) {
@@ -140,15 +146,22 @@ func (r *reducer) reduceGrok(region []byte, base int64) error {
 			for _, row := range rows {
 				r.addUsage(row, offset)
 			}
-			r.addEvent(EventTurnEnd, map[string]any{
+			end := map[string]any{
 				"duration_ms": usage.Get("apiDurationMs").Int(),
 				"model_calls": usage.Get("modelCalls").Int(),
 				"stop_reason": u.Get("stop_reason").String(),
-			}, ts)
+			}
+			if unbilled := r.grokEndTurn(); len(unbilled) > 0 {
+				end["unbilled_subagents"] = unbilled
+			}
+			r.addEvent(EventTurnEnd, end, ts)
 
 		case "subagent_spawned":
 			if child := u.Get("child_session_id").String(); child != "" {
 				r.claimChild(child)
+				if !slices.Contains(r.grokRunning, child) {
+					r.grokRunning = append(r.grokRunning, child)
+				}
 				r.addEvent(EventSubagentActivity, map[string]any{
 					"child_session_id": child,
 					"state":            "started",
@@ -160,6 +173,7 @@ func (r *reducer) reduceGrok(region []byte, base int64) error {
 
 		case "subagent_finished":
 			if child := u.Get("child_session_id").String(); child != "" {
+				r.grokRunning = slices.DeleteFunc(r.grokRunning, func(id string) bool { return id == child })
 				r.addEvent(EventSubagentActivity, map[string]any{
 					"child_session_id": child,
 					"state":            u.Get("status").String(),
@@ -170,6 +184,14 @@ func (r *reducer) reduceGrok(region []byte, base int64) error {
 		}
 		return nil
 	})
+}
+
+// grokEndTurn returns the subagents still running as a turn ends, whose spend the
+// turn's usage leaves out, and forgets them: no later turn bills them either.
+func (r *reducer) grokEndTurn() []string {
+	running := r.grokRunning
+	r.grokRunning = nil
+	return running
 }
 
 // flushGrokUser emits the buffered user message chunks as one user turn. Grok
