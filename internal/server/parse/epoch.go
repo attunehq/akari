@@ -646,4 +646,9 @@ package parse
 // opencode/minimax-m3.1-flash, and opencode/nemotron-3.5-super-vl; and
 // google-ai-plan/gemini-helium, OpenCode's new default Google AI plan model.
 // No golden fixture uses these models.
-const Epoch = 69
+//
+// Epoch 69 -> 70: price Anthropic's new claude-opus-5-6 (fast mode included)
+// and claude-sonnet-5-6, directly and on OpenCode Zen; OpenAI's gpt-6.2-cyber;
+// and google-ai-ultra/gemini-helium, pi's new default Google AI Ultra plan
+// model. No golden fixture uses these models.
+const Epoch = 70
