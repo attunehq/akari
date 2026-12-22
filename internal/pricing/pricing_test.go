@@ -30,9 +30,11 @@ func TestRateAtDatedSnapshotsAndAliases(t *testing.T) {
 		{"claude-opus-4-8", 5, 25},
 		{"claude-opus-5", 5, 25},
 		{"claude-opus-5-5", 4, 20},
+		{"claude-opus-5-6", 4, 20},
 		// Sonnet at $3/$15 from 3.5 through 4.6, and Sonnet 5 at $2/$10.
 		{"claude-sonnet-5", 2, 10},
 		{"claude-sonnet-5-5", 2, 10},
+		{"claude-sonnet-5-6", 2, 10},
 		{"claude-sonnet-4-20250514", 3, 15},
 		{"claude-sonnet-4-0", 3, 15},
 		{"claude-sonnet-4-5-20250929", 3, 15},
@@ -235,6 +237,10 @@ func TestNewModelRates(t *testing.T) {
 		input, output, write, read float64
 	}{
 		{"claude-opus-5-5", 4, 20, 5, 0.20},
+		{"claude-opus-5-6", 4, 20, 5, 0.20},
+		{"anthropic/claude-opus-5-6", 4, 20, 5, 0.20},
+		{"claude-sonnet-5-6", 2, 10, 2.50, 0.10},
+		{"anthropic/claude-sonnet-5-6", 2, 10, 2.50, 0.10},
 		{"anthropic/claude-opus-5-5", 4, 20, 5, 0.20},
 		{"gpt-6-sol", 2, 10, 2.50, 0.20},
 		{"openai-codex/gpt-6-sol", 2, 10, 2.50, 0.20},
@@ -369,6 +375,9 @@ func TestProviderSpecificRates(t *testing.T) {
 		{"google-ai-plan/gemini-3.5-flash-lite", 0.30, 2.50, 0.03},
 		{"google-ai-ultra/gemini-4-hydrogen", 1.50, 7.50, 0.075},
 		{"opencode/claude-opus-5-5", 4, 20, 0.20},
+		{"opencode/claude-opus-5-6", 4, 20, 0.20},
+		{"opencode/claude-sonnet-5-6", 2, 10, 0.10},
+		{"google-ai-ultra/gemini-helium", 1.50, 7.50, 0.075},
 		{"opencode/kimi-k3.1-pro", 2, 10, 0.20},
 		{"opencode/kimi-k2.5", 0.60, 3, 0.10},
 		{"opencode/kimi-k2.6", 0.95, 4, 0.16},
@@ -414,6 +423,9 @@ func TestCyberModelsAndGLM54(t *testing.T) {
 		{"gpt-6-cyber", 20, 100, 25, 2},
 		{"openai-codex/gpt-6-cyber", 20, 100, 25, 2},
 		{"openai/gpt-6-cyber", 20, 100, 25, 2},
+		{"gpt-6.2-cyber", 40, 200, 50, 2},
+		{"openai-codex/gpt-6.2-cyber", 40, 200, 50, 2},
+		{"openai/gpt-6.2-cyber", 40, 200, 50, 2},
 		{"gpt-5.6-cyber", 12.50, 75, 15.625, 1.25},
 		{"openai/gpt-5.6-cyber", 12.50, 75, 15.625, 1.25},
 		{"gpt-5.5-cyber-preview", 12.50, 75, 0, 1.25},
@@ -429,6 +441,11 @@ func TestCyberModelsAndGLM54(t *testing.T) {
 	long, ok := RateAtTier("gpt-6-cyber", anytime, Tier{LongContext: true})
 	if !ok || long.Input != 40 || long.Output != 150 || long.CacheRead != 4 || long.CacheWrite != 50 {
 		t.Errorf("gpt-6-cyber long rate = %+v (ok=%v)", long, ok)
+	}
+	// GPT-6.2 Cyber's long tier: $80/$300, $4 cached, $100 write.
+	long, ok = RateAtTier("gpt-6.2-cyber", anytime, Tier{LongContext: true})
+	if !ok || long.Input != 80 || long.Output != 300 || long.CacheRead != 4 || long.CacheWrite != 100 {
+		t.Errorf("gpt-6.2-cyber long rate = %+v (ok=%v)", long, ok)
 	}
 	// GPT-5.6 Cyber caps input at 272K, so it has no long tier to apply.
 	flat, _ := RateAtTier("gpt-5.6-cyber", anytime, Tier{LongContext: true})
@@ -600,8 +617,8 @@ func TestUnlistedModelsAreUnknown(t *testing.T) {
 		"gpt-6.1", "gpt-6.1-luna", "gpt-6.1-astra", // 6.1 shipped only Sol and Terra
 		"gpt-6.2", "gpt-6.2-luna", "gpt-6.2-terra", // 6.2 shipped only Astra and Sol
 		"gpt-6.2-astra-law", "gpt-6-rosalind", "gpt-6.1-sol-healthcare", // domain models stay unpriced
-		"gpt-6.2-cyber", "gpt-5.6-cyber-preview", // cyber IDs OpenAI has not published
-		"opencode/gpt-6.1-astra", "openrouter/openai/gpt-6-cyber", // OpenRouter does not serve Cyber
+		"gpt-6.3-cyber", "gpt-5.6-cyber-preview", // cyber IDs OpenAI has not published
+		"opencode/gpt-6.1-astra", "openrouter/openai/gpt-6-cyber", "openrouter/openai/gpt-6.2-cyber", // OpenRouter does not serve Cyber
 		"opencode/big-pickle", "opencode/glm-5.3-flash-free", // Zen's free models stay unpriced
 		"opencode/claude-opus-4-1", "opencode/gemini-3-pro", // retired from Zen's list
 		"gpt-5.4-turbo", "gpt-5.5-ultra", // same-version variants we never priced
@@ -759,6 +776,7 @@ func TestFastModeRates(t *testing.T) {
 	}{
 		{"claude-fable-5-2", 16, 80, 20, 32, 0.40, 2},  // read 0.025x
 		{"claude-mythos-5-2", 16, 80, 20, 32, 0.40, 2}, // read 0.025x
+		{"claude-opus-5-6", 8, 40, 10, 16, 0.40, 2},    // read 0.05x
 		{"claude-opus-5-5", 8, 40, 10, 16, 0.40, 2},    // read 0.05x
 		{"claude-opus-5", 10, 50, 12.50, 20, 1.00, 2},  // read 0.1x
 		{"claude-opus-4-8", 10, 50, 12.50, 20, 1.00, 2},
@@ -806,7 +824,7 @@ func TestFastModeRates(t *testing.T) {
 // per-model product, not a family property: Fable 5.1 and Opus 4.5 have none.
 func TestFastModeOnlyOnPublishedModels(t *testing.T) {
 	want := map[string]bool{
-		"claude-fable-5-2": true, "claude-mythos-5-2": true, "claude-opus-5-5": true, "claude-opus-5": true,
+		"claude-fable-5-2": true, "claude-mythos-5-2": true, "claude-opus-5-6": true, "claude-opus-5-5": true, "claude-opus-5": true,
 		"claude-opus-4-8": true, "claude-opus-4-7": true, "claude-opus-4-6": true,
 	}
 	for _, rates := range []map[string][]DatedRate{table, undisclosedRates} {
@@ -818,7 +836,7 @@ func TestFastModeOnlyOnPublishedModels(t *testing.T) {
 			}
 		}
 	}
-	for _, model := range []string{"claude-sonnet-5-5", "claude-fable-5-1", "claude-opus-4-5", "gpt-6-sol"} {
+	for _, model := range []string{"claude-sonnet-5-6", "claude-sonnet-5-5", "claude-fable-5-1", "claude-opus-4-5", "gpt-6-sol"} {
 		fast, _ := Cost(model, anytime, true, 100_000, 10_000, 1_000, 500, 50_000, 0)
 		std, _ := Cost(model, anytime, false, 100_000, 10_000, 1_000, 500, 50_000, 0)
 		if fast != std || fast == 0 {
@@ -1434,6 +1452,7 @@ func TestGoogleGemini4PaidCacheWrites(t *testing.T) {
 		{"google-ai-ultra/gemini-4-hydrogen", 1.50, 1.875, 0.075},
 		{"google/gemini-helium", 1.50, 1.875, 0.075},
 		{"google-ai-plan/gemini-helium", 1.50, 1.875, 0.075},
+		{"google-ai-ultra/gemini-helium", 1.50, 1.875, 0.075},
 	}
 	for _, c := range cases {
 		r, ok := RateAt(c.model, before)

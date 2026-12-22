@@ -298,13 +298,15 @@ var table = map[string][]DatedRate{
 	// The 5.2 pair drops to $8/$40 and keeps 5.1's 0.025x cache read:
 	// https://platform.claude.com/docs/en/about-claude/pricing
 	//
-	// Fast mode (DatedRate.Fast) is sold on Fable 5.2, Mythos 5.2, Opus 5.5, and
-	// Opus 5 (and was on Opus 4.6 through 4.8, below), at $16/$80, $16/$80, $8/$40, and $10/$50. "Prompt caching
-	// multipliers apply on top of fast mode pricing", so each fast rate keeps its
-	// model's cache multipliers on the fast input: 1.25x and 2x writes, and the
-	// model's own read multiplier (0.025x on the 5.2 pair, 0.05x on Opus 5.5, 0.1x
-	// on Opus 5). "Fast mode pricing" section of
-	// https://platform.claude.com/docs/en/about-claude/pricing, verified 2026-12-03.
+	// Fast mode (DatedRate.Fast) is sold on Fable 5.2, Mythos 5.2, Opus 5.6, Opus
+	// 5.5, and Opus 5 (and was on Opus 4.6 through 4.8, below), at $16/$80,
+	// $16/$80, $8/$40, $8/$40, and $10/$50. "Prompt caching multipliers" apply "on
+	// top of fast mode prices", so each fast rate keeps its model's cache
+	// multipliers on the fast input: 1.25x and 2x writes, and the model's own read
+	// multiplier (0.025x on the 5.2 pair, 0.05x on Opus 5.6 and 5.5, 0.1x on Opus
+	// 5). Opus 5.6 launched with fast mode on Google Cloud only; where Google sets
+	// its own price, Akari still uses Anthropic's. "Fast mode pricing" section of
+	// https://platform.claude.com/docs/en/about-claude/pricing, verified 2026-12-22.
 	"claude-fable-5-2": {{
 		Rate: Rate{Input: 8, Output: 40, CacheWrite: 10, CacheWrite1h: 16, CacheRead: 0.20},
 		Fast: &Rate{Input: 16, Output: 80, CacheWrite: 20, CacheWrite1h: 32, CacheRead: 0.40},
@@ -314,9 +316,11 @@ var table = map[string][]DatedRate{
 		Fast: &Rate{Input: 16, Output: 80, CacheWrite: 20, CacheWrite1h: 32, CacheRead: 0.40},
 	}},
 
-	// Opus: 4.0/4.1 at $15/$75, 4.5 through 5 at $5/$25. Opus 5.5 is
-	// $4/$20 with cache reads at 0.05x input instead of the usual 0.1x.
+	// Opus: 4.0/4.1 at $15/$75, 4.5 through 5 at $5/$25. Opus 5.5 and 5.6
+	// (released 2026-12-21) are $4/$20 with cache reads at 0.05x input instead of
+	// the usual 0.1x.
 	// https://platform.claude.com/docs/en/models/opus-5-5/overview
+	// https://platform.claude.com/docs/en/models/opus-5-6/overview
 	// Opus 5 is a drop-in upgrade at Opus 4.8's rate. "claude-opus-4" is
 	// Opus 4.0's dateless ID (claude-opus-4-20250514 normalizes to it).
 	"claude-opus-4":   flat(Rate{Input: 15, Output: 75, CacheWrite: 18.75, CacheWrite1h: 30, CacheRead: 1.50}),
@@ -346,7 +350,7 @@ var table = map[string][]DatedRate{
 		Rate: Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50},
 		Fast: &Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheWrite1h: 20, CacheRead: 1.00},
 	}},
-	// Opus 5 and 5.5 carry fast mode (see the 5.2 pair above).
+	// Opus 5, 5.5, and 5.6 carry fast mode (see the 5.2 pair above).
 	"claude-opus-5": {{
 		Rate: Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheWrite1h: 10, CacheRead: 0.50},
 		Fast: &Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheWrite1h: 20, CacheRead: 1.00},
@@ -355,11 +359,16 @@ var table = map[string][]DatedRate{
 		Rate: Rate{Input: 4, Output: 20, CacheWrite: 5, CacheWrite1h: 8, CacheRead: 0.20},
 		Fast: &Rate{Input: 8, Output: 40, CacheWrite: 10, CacheWrite1h: 16, CacheRead: 0.40},
 	}},
+	"claude-opus-5-6": {{
+		Rate: Rate{Input: 4, Output: 20, CacheWrite: 5, CacheWrite1h: 8, CacheRead: 0.20},
+		Fast: &Rate{Input: 8, Output: 40, CacheWrite: 10, CacheWrite1h: 16, CacheRead: 0.40},
+	}},
 
-	// Sonnet: $3/$15 from 3.5 through 4.6, and $2/$10 for Sonnet 5 and 5.5.
+	// Sonnet: $3/$15 from 3.5 through 4.6, and $2/$10 for Sonnet 5, 5.5, and 5.6
+	// (released 2026-12-21, verified 2026-12-22).
 	// https://platform.claude.com/docs/en/about-claude/pricing
-	// Sonnet 5.5, like Opus 5.5, reads cache at 0.05x input ($0.10), not 0.1x;
-	// Akari first shipped it at 0.1x, corrected 2026-11-20. Sonnet 5's
+	// Sonnet 5.5 and 5.6, like Opus 5.5, read cache at 0.05x input ($0.10), not
+	// 0.1x; Akari first shipped 5.5 at 0.1x, corrected 2026-11-20. Sonnet 5's
 	// $2/$10 was announced as an introductory rate through 2026-08-31, and Akari
 	// carried the scheduled 2026-09-01 revert to $3/$15 as a second window until
 	// Anthropic cancelled it: $2/$10 is now the standard price, so the model is a
@@ -368,6 +377,7 @@ var table = map[string][]DatedRate{
 	// 4.0's dateless ID (claude-sonnet-4-20250514 normalizes to it).
 	"claude-sonnet-5":   flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheWrite1h: 4, CacheRead: 0.20}),
 	"claude-sonnet-5-5": flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheWrite1h: 4, CacheRead: 0.10}),
+	"claude-sonnet-5-6": flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheWrite1h: 4, CacheRead: 0.10}),
 	"claude-sonnet-4":   flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheWrite1h: 6, CacheRead: 0.30}),
 	"claude-sonnet-4-0": flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheWrite1h: 6, CacheRead: 0.30}),
 	"claude-sonnet-4-5": flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheWrite1h: 6, CacheRead: 0.30}),
@@ -428,12 +438,18 @@ var table = map[string][]DatedRate{
 	// GPT-6 Cyber, OpenAI's security-research model for approved (Daybreak Red)
 	// organizations, which Codex can select like any Responses model. $20/$100 with
 	// $2 cached input and a $25 30-minute cache write; over openaiLong, $40/$150
-	// with $4 cached input. OpenAI lists no long-context write rate, so the tier
-	// doubles the write like every other GPT-6 model's. The law, healthcare, and
+	// with $4 cached input and a $50 write. The law, healthcare, and
 	// Rosalind variants are domain models on open-ended promotional pricing, so
 	// they stay unpriced. Verified 2026-12-02:
 	// https://developers.openai.com/api/docs/models/gpt-6-cyber
-	"gpt-6-cyber": {{Rate: Rate{Input: 20, Output: 100, CacheWrite: 25, CacheRead: 2}, Long: over(openaiLong, Rate{Input: 40, Output: 150, CacheWrite: 50, CacheRead: 4})}},
+	//
+	// GPT-6.2 Cyber (released 2026-12-21, approved Daybreak Red organizations
+	// only) doubles GPT-6 Cyber's prices except cached input, which stays at $2:
+	// $40/$200 with a $50 write; over openaiLong, $80/$300 with $4 cached input
+	// and a $100 write. Verified 2026-12-22:
+	// https://developers.openai.com/api/docs/models/gpt-6.2-cyber
+	"gpt-6.2-cyber": {{Rate: Rate{Input: 40, Output: 200, CacheWrite: 50, CacheRead: 2}, Long: over(openaiLong, Rate{Input: 80, Output: 300, CacheWrite: 100, CacheRead: 4})}},
+	"gpt-6-cyber":   {{Rate: Rate{Input: 20, Output: 100, CacheWrite: 25, CacheRead: 2}, Long: over(openaiLong, Rate{Input: 40, Output: 150, CacheWrite: 50, CacheRead: 4})}},
 
 	// OpenAI GPT-5 family as served through Codex.
 	//
@@ -846,9 +862,10 @@ var table = map[string][]DatedRate{
 	// and pi. "google-ai-plan" (OpenCode) and "google-ai-ultra" (pi) are Google AI
 	// plan sign-ins that bill these models to a subscription; like openai-codex,
 	// Akari values that usage at the API list price (pi records it as $0). The
-	// plan routes serve exactly these four models, plus Gemini Helium on
-	// OpenCode's route, which OpenCode 2.6.5 (2026-12-19) made the default
-	// Google AI plan model (https://github.com/anomalyco/opencode/releases/tag/v2.6.5).
+	// plan routes serve exactly these five models. Gemini Helium became the
+	// default plan model in OpenCode 2.6.5 (2026-12-19) and pi 1.11.0 (2026-12-21):
+	// https://github.com/anomalyco/opencode/releases/tag/v2.6.5
+	// https://github.com/earendil-works/pi/releases/tag/v1.11.0
 	// gemini-flash-lite-latest is a moving alias with no price of its own and
 	// stays unpriced. Each route has its own keys because there are no
 	// unqualified gemini-* keys to fall back to.
@@ -869,6 +886,7 @@ var table = map[string][]DatedRate{
 	"google-ai-ultra/gemini-4-carbon":       googleCarbon(),
 	"google-ai-ultra/gemini-4-neon":         googleGemini4(googleGemini4Neon, googleGemini4NeonPaidWrites),
 	"google-ai-ultra/gemini-4-hydrogen":     googleGemini4(googleGemini4Hydrogen, googleGemini4HydrogenPaidWrites),
+	"google-ai-ultra/gemini-helium":         googleGemini4(googleGemini4Hydrogen, googleGemini4HydrogenPaidWrites),
 	"google-ai-ultra/gemini-3.5-flash-lite": flat(googleGemini35FlashLite),
 	// Older models still on Google's pricing page and in OpenCode's and pi's
 	// Gemini API catalogs. Text, image, and video input rates; audio input costs
@@ -917,12 +935,16 @@ var table = map[string][]DatedRate{
 	"opencode/claude-opus-4-8": flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheRead: 0.50}),
 	"opencode/claude-opus-5":   flat(Rate{Input: 5, Output: 25, CacheWrite: 6.25, CacheRead: 0.50}),
 	"opencode/claude-opus-5-5": flat(Rate{Input: 4, Output: 20, CacheWrite: 5, CacheRead: 0.20}),
+	// Zen sells Opus 5.6 and Sonnet 5.6 at Anthropic's list prices. Verified
+	// 2026-12-22: https://opencode.ai/docs/console/models/
+	"opencode/claude-opus-5-6": flat(Rate{Input: 4, Output: 20, CacheWrite: 5, CacheRead: 0.20}),
 	"opencode/claude-sonnet-4-5": {
 		{Rate: Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheRead: 0.30}, Long: over(200_000, Rate{Input: 6, Output: 22.50, CacheWrite: 7.50, CacheRead: 0.60})},
 	},
 	"opencode/claude-sonnet-4-6":   flat(Rate{Input: 3, Output: 15, CacheWrite: 3.75, CacheRead: 0.30}),
 	"opencode/claude-sonnet-5":     flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.20}),
 	"opencode/claude-sonnet-5-5":   flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.10}),
+	"opencode/claude-sonnet-5-6":   flat(Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.10}),
 	"opencode/deepseek-v4-pro":     flat(Rate{Input: 1.74, Output: 3.48, CacheRead: 0.145}),
 	"opencode/deepseek-v4.1-flash": flat(Rate{Input: 0.12, Output: 0.48, CacheRead: 0.0024}),
 	// DeepSeek V4.1 Flash Fast and Ultra Fast, faster servings of V4.1 Flash, are
