@@ -109,6 +109,28 @@
       "HasThinking": false,
       "HasToolUse": false,
       "Timestamp": "2024-01-01T10:00:22Z"
+    },
+    {
+      "Ordinal": 10,
+      "Role": "context",
+      "Content": "Check the token fix on Linux too.",
+      "ThinkingText": "",
+      "ThinkingBytes": 0,
+      "Model": "",
+      "HasThinking": false,
+      "HasToolUse": false,
+      "Timestamp": "2024-01-01T10:00:23Z"
+    },
+    {
+      "Ordinal": 11,
+      "Role": "assistant",
+      "Content": "Linux is fine.",
+      "ThinkingText": "**Checking Linux**",
+      "ThinkingBytes": 18,
+      "Model": "gpt-5-codex",
+      "HasThinking": true,
+      "HasToolUse": true,
+      "Timestamp": "2024-01-01T10:00:24Z"
     }
   ],
   "ToolCalls": [
@@ -159,6 +181,38 @@
       "AttributionAgent": "",
       "AttributionSkill": "",
       "AttributionPlugin": ""
+    },
+    {
+      "MessageOrdinal": 11,
+      "CallIndex": 0,
+      "ToolName": "web_search",
+      "Category": "",
+      "FilePath": "",
+      "Detail": "constant time compare linux",
+      "InputBody": "{\"action\":{\"type\":\"search\",\"query\":\"constant time compare linux\"},\"query\":\"constant time compare linux\"}",
+      "InputSHA256": "",
+      "InputBytes": 104,
+      "InputMediaType": "application/json",
+      "CallUID": "ws_2",
+      "AttributionAgent": "",
+      "AttributionSkill": "",
+      "AttributionPlugin": ""
+    },
+    {
+      "MessageOrdinal": 11,
+      "CallIndex": 1,
+      "ToolName": "mcp__node_repl__js",
+      "Category": "",
+      "FilePath": "",
+      "Detail": "",
+      "InputBody": "{\"code\":\"2+2\"}",
+      "InputSHA256": "",
+      "InputBytes": 14,
+      "InputMediaType": "application/json",
+      "CallUID": "mcp_2",
+      "AttributionAgent": "",
+      "AttributionSkill": "",
+      "AttributionPlugin": ""
     }
   ],
   "ToolResults": [
@@ -191,6 +245,18 @@
       "Body": "{\"Ok\":{\"content\":[{\"type\":\"text\",\"text\":\"2\"}]}}",
       "BodySHA256": "",
       "Bytes": 47,
+      "MediaType": "application/json",
+      "Status": "ok",
+      "StructBody": "",
+      "StructSHA256": "",
+      "StructBytes": 0,
+      "StructMediaType": ""
+    },
+    {
+      "CallUID": "mcp_2",
+      "Body": "{\"content\":[{\"type\":\"text\",\"text\":\"4\"}]}",
+      "BodySHA256": "",
+      "Bytes": 40,
       "MediaType": "application/json",
       "Status": "ok",
       "StructBody": "",
@@ -261,5 +327,5 @@
     "ChildSourceIDs": null
   },
   "Started": "2024-01-01T10:00:00Z",
-  "Ended": "2024-01-01T10:00:22Z"
+  "Ended": "2024-01-01T10:00:27Z"
 }

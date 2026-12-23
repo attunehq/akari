@@ -730,6 +730,12 @@ Per-agent specifics the parser must handle:
   `git.branch`; token totals arrive in `token_count` events as
   `last_token_usage` with a combined input that must be split into uncached
   input and `cache_read` (cached) before storing.
+  Rollouts come in two formats. The paginated one, Codex's default since
+  September 2026, logs web searches, MCP calls, generated images, subagent activity,
+  and reasoning summaries as `item_completed` events; the older one logs an event
+  type for each.
+  Both parse to the same rows. A prompt that another thread or a schedule sent is
+  stored as context, since no person typed it into that session.
 - **pi** (`~/.pi/agent/sessions/<encoded-cwd>/<id>.jsonl`): first line is a
   `type: "session"` header carrying `cwd`; subsequent lines are messages. Each
   assistant message carries its provider and model, which form the pricing

@@ -366,7 +366,7 @@ func locateGrok(s *lineSource, emit func(BodyLocation) error) error {
 // locateCodex finds every liftable Codex body in source order: tool inputs
 // (function_call arguments, custom_tool_call input), tool results
 // (function_call_output and custom_tool_call_output), and the base64 images Codex
-// inlines (image_generation results, data-URI image_url blocks in a user turn, and the
+// inlines (generated images, data-URI image_url blocks in a user turn, and the
 // images array of a user_message event). It is the streaming twin of codexBodyFields,
 // so the two agree on which bytes are bodies and how each canonicalizes.
 func locateCodex(s *lineSource, emit func(BodyLocation) error) error {
@@ -409,6 +409,19 @@ func locateCodex(s *lineSource, emit func(BodyLocation) error) error {
 			return s.locateImage(payload("result"), emit)
 		case "user_message":
 			return s.locateImageArray(payload("images"), emit)
+		case "item_completed":
+			item := func(k string) []Step { return []Step{Key("payload"), Key("item"), Key(k)} }
+			itemType, err := s.unquotedAt(item("type"))
+			if err != nil {
+				return err
+			}
+			kind, err := s.unquotedAt(item("kind"))
+			if err != nil {
+				return err
+			}
+			if isCodexGeneratedImage(itemType, kind) {
+				return s.locateImage(item("result"), emit)
+			}
 		}
 	}
 	return nil
