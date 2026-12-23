@@ -732,9 +732,14 @@ var table = map[string][]DatedRate{
 	// rate. K2-series models are being retired at the end of December 2026 and
 	// keep their rows for past sessions. Verified 2026-12-16:
 	// https://platform.kimi.ai/docs/pricing/chat
+	//
+	// Kimi K3.2 Flash (2026-12-22) is on that page at $0.30/$1.20 with $0.006
+	// cached input and $0.30 5-minute writes, flat across its 1M context, though
+	// Moonshot's own API sells it only on request so far. Verified 2026-12-23.
 	"moonshotai/kimi-k3":                    flat(Rate{Input: 3, Output: 15, CacheWrite: 3, CacheRead: 0.30}),
 	"moonshotai/kimi-k3.1-pro":              flat(Rate{Input: 2, Output: 10, CacheWrite: 2, CacheRead: 0.20}),
 	"moonshotai/kimi-k3.1-pro-highspeed":    flat(Rate{Input: 4, Output: 20, CacheWrite: 4, CacheRead: 0.20}),
+	"moonshotai/kimi-k3.2-flash":            flat(Rate{Input: 0.30, Output: 1.20, CacheWrite: 0.30, CacheRead: 0.006}),
 	"moonshotai/kimi-k2.6":                  flat(Rate{Input: 0.95, Output: 4, CacheRead: 0.16}),
 	"moonshotai/kimi-k2.7-code":             flat(Rate{Input: 0.95, Output: 4, CacheRead: 0.19}),
 	"moonshotai/kimi-k2.7-code-highspeed":   flat(Rate{Input: 1.90, Output: 8, CacheRead: 0.38}),
@@ -839,9 +844,12 @@ var table = map[string][]DatedRate{
 	"opencode-go/kimi-k3.1-pro": flat(Rate{Input: 2, Output: 10, Reasoning: 10, CacheWrite: 2, CacheRead: 0.20}),
 	// Kimi K3.1 Pro Fast joined Go on 2026-12-20 at Zen's price for it.
 	"opencode-go/kimi-k3.1-pro-fast": flat(Rate{Input: 4, Output: 20, Reasoning: 20, CacheWrite: 4, CacheRead: 0.40}),
-	"opencode-go/longcat-2.5":        flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.006}),
-	"opencode-go/mimo-v2.6-flash":    flat(Rate{Input: 0.14, Output: 0.28, Reasoning: 0.28, CacheRead: 0.0028}),
-	"opencode-go/mimo-v2.6-pro":      flat(Rate{Input: 0.435, Output: 0.87, Reasoning: 0.87, CacheRead: 0.003625}),
+	// Go added Kimi K3.2 Flash on 2026-12-22 at Moonshot's price. Verified
+	// 2026-12-23: https://opencode.ai/inference/go/v1/models
+	"opencode-go/kimi-k3.2-flash": flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheWrite: 0.30, CacheRead: 0.006}),
+	"opencode-go/longcat-2.5":     flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.006}),
+	"opencode-go/mimo-v2.6-flash": flat(Rate{Input: 0.14, Output: 0.28, Reasoning: 0.28, CacheRead: 0.0028}),
+	"opencode-go/mimo-v2.6-pro":   flat(Rate{Input: 0.435, Output: 0.87, Reasoning: 0.87, CacheRead: 0.003625}),
 	"opencode-go/minimax-m3": {
 		{Rate: Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.06}, Long: over(512_000, Rate{Input: 0.60, Output: 2.40, Reasoning: 2.40, CacheRead: 0.12})},
 	},

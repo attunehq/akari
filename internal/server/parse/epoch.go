@@ -658,4 +658,8 @@ package parse
 // turn_end event now lists such children as unbilled_subagents, and they keep
 // their ledger. The golden fixture's subagent finishes within its turn, so no
 // golden moves.
-const Epoch = 71
+//
+// Epoch 71 -> 72: price Moonshot's new Kimi K3.2 Flash, directly
+// (moonshotai/kimi-k3.2-flash) and on OpenCode Go
+// (opencode-go/kimi-k3.2-flash). No golden fixture uses these models.
+const Epoch = 72
