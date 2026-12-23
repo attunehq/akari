@@ -1299,6 +1299,7 @@ func TestOpenCodeGoRates(t *testing.T) {
 		{"opencode-go/muse-ember-1.1", 0.07, 0.35, 0, 0.002},
 		{"opencode-go/glm-5.3-fast", 2.80, 8.80, 0, 0.52},
 		{"opencode-go/kimi-k3.1-pro-fast", 4, 20, 4, 0.40},
+		{"opencode-go/kimi-k3.2-flash", 0.30, 1.20, 0.30, 0.006},
 	}
 	for _, c := range cases {
 		r, ok := RateAt(c.model, anytime)
@@ -1340,6 +1341,7 @@ func TestDirectMoonshotAndMiniMaxRates(t *testing.T) {
 		{"moonshotai/kimi-k3", 3, 15, 3, 0.30},
 		{"moonshotai/kimi-k3.1-pro", 2, 10, 2, 0.20},
 		{"moonshotai/kimi-k3.1-pro-highspeed", 4, 20, 4, 0.20},
+		{"moonshotai/kimi-k3.2-flash", 0.30, 1.20, 0.30, 0.006},
 		{"moonshotai/kimi-k2.6", 0.95, 4, 0, 0.16},
 		{"moonshotai/kimi-k2.7-code", 0.95, 4, 0, 0.19},
 		{"moonshotai/kimi-k2.7-code-highspeed", 1.90, 8, 0, 0.38},
