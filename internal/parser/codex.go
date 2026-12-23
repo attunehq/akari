@@ -240,14 +240,7 @@ func (r *reducer) reduceCodex(region []byte, base int64) error {
 			// reading these too would charge every review twice.
 
 			case "agent_reasoning":
-				// The streamed reasoning summary. Current builds encrypt the reasoning
-				// items and drop their summaries, so this event text is usually the only
-				// surviving plaintext; buildOpen keeps it only when the items carried
-				// none of their own.
-				if text := p.Get("text").String(); text != "" {
-					r.ensureAssistant(ts)
-					r.openThinkEvents = append(r.openThinkEvents, text)
-				}
+				r.addCodexReasoningEvent(p.Get("text").String(), ts)
 
 			case "task_complete":
 				r.addEvent(EventTurnEnd, map[string]any{
@@ -262,30 +255,22 @@ func (r *reducer) reduceCodex(region []byte, base int64) error {
 				}, ts)
 
 			case "sub_agent_activity":
-				r.addEvent(EventSubagentActivity, map[string]any{
-					"thread_id":  p.Get("agent_thread_id").String(),
-					"agent_path": p.Get("agent_path").String(),
-					"state":      p.Get("kind").String(),
-				}, ts)
+				r.addCodexSubagentActivity(p, ts)
 
 			case "web_search_end":
-				// Web searches exist only as events (no response item), so the event is
-				// the call: query and action as the input, the result list as the body.
-				input := codexEventInputJSON(map[string]gjson.Result{
-					"query":  p.Get("query"),
-					"action": p.Get("action"),
-				})
-				r.codexEventCall(p.Get("call_id").String(), "web_search", ts, input,
-					p.Get("results"), false)
+				r.codexWebSearch(p.Get("call_id").String(), p, ts)
 
 			case "mcp_tool_call_end":
 				// An MCP call normally also logs a function_call item, which already
 				// recorded it; only an end event with no item behind it (an id the
 				// parse never saw) creates the call, so nothing lands twice.
 				inv := p.Get("invocation")
-				name := "mcp__" + inv.Get("server").String() + "__" + inv.Get("tool").String()
+				name := codexMCPToolName(inv.Get("server").String(), inv.Get("tool").String())
 				r.codexEventCall(p.Get("call_id").String(), name, ts,
 					inv.Get("arguments").Raw, p.Get("result"), p.Get("result.Err").Exists())
+
+			case "item_completed":
+				r.reduceCodexItem(p.Get("item"), ts)
 
 			case "image_generation_end":
 				// The streaming completion event mirrors image_generation_call's result;
@@ -304,6 +289,129 @@ func (r *reducer) reduceCodex(region []byte, base int64) error {
 		}
 		return nil
 	})
+}
+
+// reduceCodexItem records what a Codex rollout logs only as a completed item.
+//
+// Codex keeps two rollout formats. The older one logs an event per activity
+// (web_search_end, mcp_tool_call_end, image_generation_end, and so on). The
+// paginated one, the default since September 2026, drops those events and logs an
+// item_completed instead, so each case here is the twin of an event reduceCodex
+// handles. No rollout carries both forms of one activity. Items that repeat a
+// response_item (the user's message, the assistant's, a shell command) are left to
+// that item.
+//
+// Shapes: codex-rs/protocol/src/items.rs and codex-rs/ext/items in openai/codex.
+func (r *reducer) reduceCodexItem(it gjson.Result, ts time.Time) {
+	switch it.Get("type").String() {
+	case "FunctionCallOutput":
+		if !isCodexDeliveredPrompt(it) {
+			return
+		}
+		// A prompt from another thread or a schedule. No person typed it into this
+		// session, so it takes the context role, like agent mail. One that starts a
+		// turn closes the previous turn; one that joins a running turn must not.
+		text := it.Get("output").String()
+		if strings.TrimSpace(text) == "" {
+			return
+		}
+		if it.Get("is_steer").Bool() {
+			r.addContextInline(text, ts)
+		} else {
+			r.addContext(text, ts)
+		}
+
+	case "WebSearch":
+		r.codexWebSearch(it.Get("id").String(), it, ts)
+
+	case "Extension":
+		switch it.Get("kind").String() {
+		case "web.search":
+			r.codexWebSearch(it.Get("id").String(), it, ts)
+		case codexImageExtension:
+			r.addAttachment(r.attachOrdinal(ts), it.Get("result"), lastPathSegment(it.Get("savedPath").String()))
+		}
+
+	case "ImageGeneration":
+		r.addAttachment(r.attachOrdinal(ts), it.Get("result"), lastPathSegment(it.Get("saved_path").String()))
+
+	case "McpToolCall":
+		// A failed call carries an error in place of a result.
+		result, isErr := it.Get("result"), it.Get("status").String() == "failed"
+		if e := it.Get("error"); e.IsObject() {
+			result, isErr = e, true
+		}
+		r.codexEventCall(it.Get("id").String(),
+			codexMCPToolName(it.Get("server").String(), it.Get("tool").String()), ts,
+			it.Get("arguments").Raw, result, isErr)
+
+	case "SubAgentActivity":
+		r.addCodexSubagentActivity(it, ts)
+
+	case "Reasoning":
+		for _, text := range it.Get("summary_text").Array() {
+			r.addCodexReasoningEvent(text.String(), ts)
+		}
+	}
+}
+
+// codexImageExtension is the kind Codex gives an image its image tool made.
+const codexImageExtension = "image_gen.generation"
+
+// isCodexGeneratedImage reports whether a completed item carries a generated image,
+// whose base64 result the client lifts out of the transcript. The extractor and the
+// locator share it, and reduceCodexItem records an attachment for the same items.
+func isCodexGeneratedImage(itemType, kind string) bool {
+	return itemType == "ImageGeneration" || itemType == "Extension" && kind == codexImageExtension
+}
+
+// isCodexDeliveredPrompt reports whether a completed tool output is a prompt that
+// another thread or a schedule sent to this one. Codex 0.180.0 marks them with a
+// kind. Before that, only the names of Codex's own thread tools tell them apart, the
+// same check Codex makes for unmarked items.
+func isCodexDeliveredPrompt(it gjson.Result) bool {
+	switch it.Get("kind").String() {
+	case "delegation", "automation":
+		return true
+	case "":
+		ns, name := it.Get("namespace").String(), it.Get("name").String()
+		return (ns == "codex_app" || ns == "codex_tui") &&
+			(name == "create_thread" || name == "send_message_to_thread")
+	}
+	return false
+}
+
+// codexWebSearch records a web search. No response item carries one, so the logged
+// activity is the call: query and action as the input, the results as the body.
+func (r *reducer) codexWebSearch(callID string, search gjson.Result, ts time.Time) {
+	input := codexEventInputJSON(map[string]gjson.Result{
+		"query":  search.Get("query"),
+		"action": search.Get("action"),
+	})
+	r.codexEventCall(callID, "web_search", ts, input, search.Get("results"), false)
+}
+
+func codexMCPToolName(server, tool string) string {
+	return "mcp__" + server + "__" + tool
+}
+
+func (r *reducer) addCodexSubagentActivity(activity gjson.Result, ts time.Time) {
+	r.addEvent(EventSubagentActivity, map[string]any{
+		"thread_id":  activity.Get("agent_thread_id").String(),
+		"agent_path": activity.Get("agent_path").String(),
+		"state":      activity.Get("kind").String(),
+	}, ts)
+}
+
+// addCodexReasoningEvent keeps a reasoning summary logged beside the reasoning item.
+// Current builds encrypt the items and drop their summaries, so this text is usually
+// the only surviving plaintext; buildOpen keeps it only when the items carried none.
+func (r *reducer) addCodexReasoningEvent(text string, ts time.Time) {
+	if text == "" {
+		return
+	}
+	r.ensureAssistant(ts)
+	r.openThinkEvents = append(r.openThinkEvents, text)
 }
 
 // promoteCodexOpeningContext handles injected framing without depending on its
@@ -397,7 +505,7 @@ func (r *reducer) codexEventCall(callID, name string, ts time.Time, inputJSON st
 		tc.Detail = inputDetail(inputJSON)
 	}
 	r.recordCall(tc)
-	if result.Exists() {
+	if result.Type != gjson.Null { // Null is also the type of an absent field
 		status := "ok"
 		if isErr {
 			status = "error"
@@ -418,12 +526,12 @@ func (r *reducer) codexEventCall(callID, name string, ts time.Time, inputJSON st
 }
 
 // codexEventInputJSON assembles a synthetic input body from named payload
-// fields, skipping the absent ones. Fields keep their raw JSON form; the fixed
+// fields, skipping the absent and null ones. Fields keep their raw JSON form; the fixed
 // alphabetical key order keeps the assembled body deterministic.
 func codexEventInputJSON(fields map[string]gjson.Result) string {
 	keys := make([]string, 0, len(fields))
 	for k, v := range fields {
-		if v.Exists() {
+		if v.Type != gjson.Null {
 			keys = append(keys, k)
 		}
 	}

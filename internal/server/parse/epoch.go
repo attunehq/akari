@@ -662,4 +662,10 @@ package parse
 // Epoch 71 -> 72: price Moonshot's new Kimi K3.2 Flash, directly
 // (moonshotai/kimi-k3.2-flash) and on OpenCode Go
 // (opencode-go/kimi-k3.2-flash). No golden fixture uses these models.
-const Epoch = 72
+//
+// Epoch 72 -> 73: read what Codex's paginated rollouts, its default since September
+// 2026, log only as completed items: web searches, MCP calls, subagent activity,
+// generated images, reasoning summaries, and prompts sent by another thread or a
+// schedule. Sessions recorded in that format were missing all of them. codex.jsonl
+// gains a turn with such items, so its golden moves.
+const Epoch = 73

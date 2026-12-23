@@ -463,6 +463,13 @@ func codexBodyFields(e gjson.Result) []bodyField {
 			}
 		case "user_message":
 			return codexImageArray(p.Get("images"))
+		case "item_completed":
+			it := p.Get("item")
+			if isCodexGeneratedImage(it.Get("type").String(), it.Get("kind").String()) {
+				if f, ok := imageField(it.Get("result")); ok {
+					return []bodyField{f}
+				}
+			}
 		}
 	}
 	return nil

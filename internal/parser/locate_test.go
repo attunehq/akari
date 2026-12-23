@@ -114,6 +114,12 @@ func TestLocateCodexBodies(t *testing.T) {
 		`{"type":"response_item","payload":{"type":"image_generation_call","result":"` + img + `","saved_path":"/tmp/a.png"}}`,
 		// The image_generation_end event mirrors it (the form that overflowed the cap).
 		`{"type":"event_msg","payload":{"type":"image_generation_end","result":"` + img + `","saved_path":"/tmp/a.png"}}`,
+		// The paginated format logs a generated image only as a completed item.
+		`{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"Extension","kind":"image_gen.generation","id":"x1","status":"completed","result":"` + img + `","savedPath":"/tmp/a.png"}}}`,
+		`{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"ImageGeneration","id":"x1","status":"completed","result":"` + img + `","saved_path":"/tmp/a.png"}}}`,
+		`{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"Extension","kind":"image_gen.generation","id":"x1","status":"failed","result":"","failure":"blocked"}}}`,
+		// Another item's result is not an image, so nothing is lifted from it.
+		`{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"Extension","kind":"clock.sleep","result":"` + img + `"}}}`,
 		// A pasted image in a user message rides as a data-URI image_url block. A real
 		// Codex message carries role but no payload.type, so this also pins that the
 		// extractor keys user images on role (not on a type=="message" discriminator).
