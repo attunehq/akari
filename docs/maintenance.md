@@ -46,7 +46,9 @@ interrupted run is finished by the next.
 2. **Security.** `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`,
    `bun audit` in `frontend/`, and open Dependabot
    security alerts. A reachable vulnerability with a fix is the top priority
-   of the run.
+   of the run. In a fresh worktree run `go generate ./...` first, or
+   `govulncheck` stops on undefined `web.*` names. Do not rely on the alerts
+   alone: `bun audit` has found an advisory that GitHub had not raised.
 3. **Dependencies and toolchains** (see below).
 4. **Model releases and pricing** (see below).
 5. **Issues and external PRs** (see below).
@@ -56,8 +58,14 @@ interrupted run is finished by the next.
 ## Dependencies and toolchains
 
 Dependabot opens daily PRs for Go modules, GitHub Actions, the frontend (Bun),
-the site (npm), and Docker base images; minor and patch bumps arrive grouped.
-On top of that, the agent checks what Dependabot cannot:
+and Docker base images; minor and patch bumps arrive grouped.
+It holds each new version back for three days, its default. Do not wait for it:
+every run, list what is new with `go list -m -u all` (direct modules in `go.mod`)
+and `bun outdated` in `frontend/`, and open the PR yourself. That wait exists to
+let a bad release surface, so read the upstream diff or changelog of what you
+take early and hold anything suspicious (see What needs Jess).
+
+The agent also checks what Dependabot cannot:
 
 - **Go toolchain**: the `go` directive in `go.mod` (CI reads it) and the
   `golang:` tag in `Dockerfile`. Move to the newest stable release, including a
@@ -77,9 +85,12 @@ On top of that, the agent checks what Dependabot cannot:
 
 Compare `internal/pricing/pricing.go` against the providers' official pricing
 pages: the URLs cited in that file (Anthropic, OpenAI, xAI, Google), plus Z.AI
-for GLM and https://opencode.ai/docs/console/models/ for the `opencode/` (OpenCode Zen) rows.
+for GLM, Moonshot for Kimi (https://platform.kimi.ai/docs/pricing/chat, read in a
+browser or from the HTML, since its Markdown copy leaves the tables out), and
+https://opencode.ai/docs/console/models/ for the `opencode/` (OpenCode Zen) rows.
 Zen sells each model at one fixed price, so its rows are exact; mirror its
-token-billed chat models and watch its promotion end dates. The `opencode-go/`
+token-billed chat models and watch its promotion end dates. Its catalog,
+https://opencode.ai/zen/v1/models, lists the same prices as JSON. The `opencode-go/`
 (OpenCode Go) rows mirror the paid chat models in OpenCode's own Go catalog,
 https://opencode.ai/inference/go/v1/models, which its Go docs page links as the
 current model list.
