@@ -1300,6 +1300,8 @@ func TestOpenCodeGoRates(t *testing.T) {
 		{"opencode-go/glm-5.3-fast", 2.80, 8.80, 0, 0.52},
 		{"opencode-go/kimi-k3.1-pro-fast", 4, 20, 4, 0.40},
 		{"opencode-go/kimi-k3.2-flash", 0.30, 1.20, 0.30, 0.006},
+		{"opencode-go/subq-savant-1.4", 0.10, 0.50, 0, 0.01},
+		{"opencode-go/subq-savant-1.5", 0.10, 0.50, 0, 0.01},
 	}
 	for _, c := range cases {
 		r, ok := RateAt(c.model, anytime)

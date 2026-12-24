@@ -865,6 +865,11 @@ var table = map[string][]DatedRate{
 	// OpenCode records no write duration, so the 5-minute rate is the write rate.
 	"opencode-go/qwen4-max": flat(Rate{Input: 1.50, Output: 4.50, Reasoning: 4.50, CacheWrite: 1.875, CacheRead: 0.075}),
 	"opencode-go/step-5":    flat(Rate{Input: 1, Output: 2.70, Reasoning: 2.70, CacheRead: 0.10}),
+	// Go sells Subquadratic's SubQ Savant 1.4 and 1.5 (2026-12-22) at one price for
+	// both, flat across their 4M context. Verified 2026-12-24:
+	// https://opencode.ai/inference/go/v1/models
+	"opencode-go/subq-savant-1.4": flat(Rate{Input: 0.10, Output: 0.50, Reasoning: 0.50, CacheRead: 0.01}),
+	"opencode-go/subq-savant-1.5": flat(Rate{Input: 0.10, Output: 0.50, Reasoning: 0.50, CacheRead: 0.01}),
 
 	// Google's own Gemini routes. "google" is the Gemini API key route in OpenCode
 	// and pi. "google-ai-plan" (OpenCode) and "google-ai-ultra" (pi) are Google AI
