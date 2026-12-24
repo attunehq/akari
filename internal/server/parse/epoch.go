@@ -668,4 +668,7 @@ package parse
 // generated images, reasoning summaries, and prompts sent by another thread or a
 // schedule. Sessions recorded in that format were missing all of them. codex.jsonl
 // gains a turn with such items, so its golden moves.
-const Epoch = 73
+//
+// Epoch 73 -> 74: price Subquadratic's SubQ Savant 1.4 and 1.5 on OpenCode Go
+// (opencode-go/subq-savant-1.4 and -1.5). No golden fixture uses these models.
+const Epoch = 74
