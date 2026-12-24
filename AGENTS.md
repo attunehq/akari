@@ -47,10 +47,10 @@ response-schema drift.
 
 Tests that touch Postgres skip cleanly unless `AKARI_TEST_DATABASE_URL` is set.
 A green `go test ./...` with the variable unset has silently skipped the store,
-parse, and web integration tests. Under eph the variable is already set, so the
-one-liner is:
+parse, and web integration tests. eph sets the variable once its services are up:
 
 ```sh
+eph up
 eph run go test ./...
 ```
 

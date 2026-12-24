@@ -23,9 +23,10 @@ the maintainer, Jess (GitHub `jssblck`).
 - **One concern per pull request**, labeled `maintenance` and squash-merged
   through the merge queue. The required checks are `Test` and `Release gate`.
 - **Follow AGENTS.md.** In particular: rebuild and commit `frontend/` output
-  (`make frontend`), keep OpenAPI in sync, run `eph run go test ./...` so the
-  database tests actually run, and bump `parse.Epoch` with any pricing or
-  parser-output change (docs/signals.md).
+  (`make frontend`), keep OpenAPI in sync, run `eph up` and then
+  `eph run go test ./...` so the database tests actually run, and bump
+  `parse.Epoch` with any pricing or parser-output change (docs/signals.md). Run
+  `eph clean` before you remove the worktree, or its database stays behind.
 - **Disclose on GitHub.** The agent posts through the maintainer's account, so
   end every issue or PR comment with the line
   `_Posted by Akari's maintenance agent._`
