@@ -127,6 +127,13 @@ Postgres 19 is what the compose file and CI use. akari adopts each new Postgres
 major in its next minor release; moving an existing compose install across a major
 takes a dump and restore (see [Upgrading Postgres](#upgrading-postgres)).
 
+If you reach Postgres over TLS and want its certificate checked, use
+`sslmode=verify-full` in `AKARI_DATABASE_URL`. With a private certificate
+authority, also set `sslrootcert` to that authority's certificate file.
+`sslmode=verify-ca` skips the host name check only when `sslrootcert` is set.
+Without one, the certificate must match the host name in the URL, or akari cannot
+connect.
+
 Migrations are embedded in the binary and applied on every startup: the server
 records each applied migration and runs only the new ones, each in its own
 transaction, so restarts and upgrades need no manual database step. Back it up like
