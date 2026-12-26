@@ -35,6 +35,9 @@ Do not edit a constant to mark a release, tag instead.
    git push origin v0.1.0
    ```
 
+   The repository's `Release tags` rule lets only admins create `v*` tags, so an
+   admin's push prints `Bypassed rule violations`. That is expected.
+
 3. The `Release` workflow cross-compiles every target, packages the archives,
    computes `SHA256SUMS`, and publishes the multi-platform server image to GHCR.
    It also assembles a GitHub Release as a draft: it uploads the assets and
