@@ -7,11 +7,11 @@ require (
 	github.com/a-h/templ v0.3.1118
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/gofrs/flock v0.13.2
-	github.com/jackc/pgx/v5 v5.14.0
+	github.com/jackc/pgx/v5 v5.14.1
 	github.com/klauspost/compress v1.21.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
-	github.com/tidwall/gjson v1.22.1
-	github.com/tidwall/match v1.2.2
+	github.com/tidwall/gjson v1.22.2
+	github.com/tidwall/match v1.2.3
 	golang.org/x/crypto v0.62.0
 	golang.org/x/image v0.49.0
 	golang.org/x/mod v0.44.0
