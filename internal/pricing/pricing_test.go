@@ -569,6 +569,7 @@ func TestGPT56DatedWindows(t *testing.T) {
 		{"deepseek flash", "deepseek/deepseek-flash", deepseekV41Flash, 0.15, 0.60, 0, 0.003},
 		{"openrouter deepseek v4.1 flash 1214", "openrouter/deepseek/deepseek-v4.1-flash-1214", openrouterQwen38FlashReturn, 0.15, 0.60, 0, 0.003},
 		{"openrouter glm-5.2 at z.ai's endpoint", "openrouter/z-ai/glm-5.2", anytime, 1.40, 4.40, 0, 0.26},
+		{"openrouter kimi k3.2 flash at moonshot's endpoint", "openrouter/moonshotai/kimi-k3.2-flash", anytime, 0.30, 1.20, 0, 0.006},
 		{"openrouter qwen3.8 max snapshot name", "openrouter/qwen/qwen3.8-max-0902", anytime, 2, 6, 2.50, 0.25},
 	}
 	for _, c := range cases {

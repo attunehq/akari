@@ -736,6 +736,9 @@ var table = map[string][]DatedRate{
 	// Kimi K3.2 Flash (2026-12-22) is on that page at $0.30/$1.20 with $0.006
 	// cached input and $0.30 5-minute writes, flat across its 1M context, though
 	// Moonshot's own API sells it only on request so far. Verified 2026-12-23.
+	// Moonshot also serves it on OpenRouter, since 2026-12-25, at the same price
+	// but with no cache-write rate listed. Verified 2026-12-26:
+	// https://openrouter.ai/api/v1/models/moonshotai/kimi-k3.2-flash/endpoints
 	"moonshotai/kimi-k3":                    flat(Rate{Input: 3, Output: 15, CacheWrite: 3, CacheRead: 0.30}),
 	"moonshotai/kimi-k3.1-pro":              flat(Rate{Input: 2, Output: 10, CacheWrite: 2, CacheRead: 0.20}),
 	"moonshotai/kimi-k3.1-pro-highspeed":    flat(Rate{Input: 4, Output: 20, CacheWrite: 4, CacheRead: 0.20}),
@@ -747,6 +750,7 @@ var table = map[string][]DatedRate{
 	"kimi-coding/kimi-for-coding":           flat(Rate{Input: 0.95, Output: 4, CacheRead: 0.19}),
 	"kimi-coding/kimi-for-coding-highspeed": flat(Rate{Input: 1.90, Output: 8, CacheRead: 0.38}),
 	"openrouter/moonshotai/kimi-k3":         flat(Rate{Input: 3, Output: 15, CacheRead: 0.30}),
+	"openrouter/moonshotai/kimi-k3.2-flash": flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.006}),
 	"opencode-go/kimi-k3":                   flat(Rate{Input: 3, Output: 15, Reasoning: 15, CacheWrite: 3, CacheRead: 0.30}),
 	"minimax/minimax-m2.7":                  flat(Rate{Input: 0.30, Output: 1.20, CacheWrite: 0.375, CacheRead: 0.06}),
 	// The direct minimax/ rows follow MiniMax's own page, which lists no
