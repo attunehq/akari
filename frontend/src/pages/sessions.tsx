@@ -6,7 +6,7 @@
 
 import { FunnelIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router";
 
 import { request, useAPI } from "../api";
 import { AsyncView } from "../components/async-view";
