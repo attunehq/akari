@@ -12,7 +12,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
 import { request, setCSRFToken, useAPI } from "./api";
 import { withBase } from "./base";

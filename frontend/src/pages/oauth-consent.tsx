@@ -1,6 +1,6 @@
 import { PlugsConnectedIcon } from "@phosphor-icons/react";
 import { useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 
 import { RequestError, useAPI } from "../api";
 import { withBase } from "../base";

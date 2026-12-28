@@ -6,7 +6,7 @@
 // discarding whatever the reader has scrolled into.
 import { CopyIcon, TrashIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router";
 
 import { request, requestWithRetry, useAPI } from "../api";
 import { AsyncView } from "../components/async-view";

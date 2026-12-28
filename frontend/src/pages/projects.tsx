@@ -1,11 +1,6 @@
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { type MouseEvent, useState } from "react";
-import {
-  Link,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useAPI } from "../api";
 import { AsyncView } from "../components/async-view";

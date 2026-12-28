@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router";
 
 import { RequestError, requestWithRetry, useAPI } from "../api";
 import { AsyncView } from "../components/async-view";
