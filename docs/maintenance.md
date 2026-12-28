@@ -81,6 +81,13 @@ The agent also checks what Dependabot cannot:
 - **Majors**: take every new major. Read the changelog and migration guide, do
   the migration, and prove it with the full test suite. Do not skip a major
   just because it needs code changes.
+- **Majors under a new name**: Dependabot, `go list -m -u`, and `bun outdated`
+  only compare versions of the same name, so they miss a major that changes it.
+  A Go major gets a new module path: for each direct module, ask
+  `https://proxy.golang.org/<module path without /vN>/v<next major>/@latest`. An
+  npm major can move to another package, as `react-router-dom` did to
+  `react-router` in version 8: when a package's `latest` stays on one major,
+  check the project's own releases.
 
 ## Model releases and pricing
 
