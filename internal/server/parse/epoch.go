@@ -674,4 +674,7 @@ package parse
 //
 // Epoch 74 -> 75: price Moonshot's Kimi K3.2 Flash on OpenRouter
 // (openrouter/moonshotai/kimi-k3.2-flash). No golden fixture uses this model.
-const Epoch = 75
+//
+// Epoch 75 -> 76: price Subquadratic's SubQ Savant 1.4 and 1.5 on OpenCode Zen
+// (opencode/subq-savant-1.4 and -1.5). No golden fixture uses these models.
+const Epoch = 76
