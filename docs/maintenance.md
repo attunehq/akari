@@ -101,7 +101,8 @@ browser or from the HTML, since its Markdown copy leaves the tables out), and
 https://opencode.ai/docs/console/models/ for the `opencode/` (OpenCode Zen) rows.
 Zen sells each model at one fixed price, so its rows are exact; mirror its
 token-billed chat models and watch its promotion end dates. Its catalog,
-https://opencode.ai/zen/v1/models, lists the same prices as JSON. The `opencode-go/`
+https://opencode.ai/zen/v1/models, gives prices as JSON, but can miss a model the
+page already sells, so check for new models on the page. The `opencode-go/`
 (OpenCode Go) rows mirror the paid chat models in OpenCode's own Go catalog,
 https://opencode.ai/inference/go/v1/models, which its Go docs page links as the
 current model list.
@@ -132,7 +133,10 @@ third-party aggregator alone is not enough; if that is all there is, wait.
 
 Also watch for new transcript fields or model ID shapes from the clients Akari
 parses (Claude Code, Codex, Cursor, OpenCode, Grok CLI, pi). Format changes are
-parser work and follow the epoch rule.
+parser work and follow the epoch rule. Release notes often leave out a storage
+change, and a new major version can ship under a new package name, as OpenCode 2
+did (`@opencode/cli`). For a new major version, run it with a throwaway home
+directory and point Akari's client at what it wrote.
 
 ## Issues and external PRs
 
