@@ -740,13 +740,27 @@ Per-agent specifics the parser must handle:
   `type: "session"` header carrying `cwd`; subsequent lines are messages. Each
   assistant message carries its provider and model, which form the pricing
   identity.
-- **OpenCode** (`~/.local/share/opencode/opencode.db`): SQLite `session`,
-  `message`, and `part` tables. The client materializes one JSONL file per
-  session (a `type: "session"` header, then one `type: "message"` line per turn
-  with its parts nested). Subagent rows set `parent_id` on the child; each
-  session keeps its own token ledger. Token usage is per assistant message
-  (`data.tokens`); `providerID` and `modelID` form the pricing identity.
-  Reasoning may be plaintext, an encrypted xAI blob, or both.
+- **OpenCode** (`~/.local/share/opencode/opencode.db`): a SQLite database. The
+  client materializes one JSONL file per session (a `type: "session"` header,
+  then one `type: "message"` line per message with its parts nested). Subagent
+  rows set `parent_id` on the child; each session keeps its own token ledger.
+  Token usage is per assistant message (`data.tokens`), and the provider and
+  model form the pricing identity. Reasoning may be plaintext, an encrypted xAI
+  blob, or both. Akari reads both of OpenCode's storage layouts:
+  - OpenCode 1 uses the `session`, `message`, and `part` tables, and a message's
+    data names its role.
+  - OpenCode 2 uses `session_v2`, `session_message`, and `session_part`. Its
+    lines carry the row's type as `message_type`. Besides turns, there are rows
+    for text OpenCode injected and commands the user ran (stored as context) and
+    for compactions, which record the tokens the summary cost.
+
+  Upgrading to OpenCode 2 copies old sessions into the new tables and leaves the
+  old tables in place. The copy drops some rows, such as the turn that wrote a
+  compaction summary and its tokens, so Akari keeps reading a session's OpenCode
+  1 messages from the old tables and adds only what OpenCode 2 wrote after them.
+  An OpenCode 2 fork starts with copies of its parent's messages, token counts
+  included. The client marks those lines `copied`, and the parser counts no usage
+  for them.
 
 Token usage is normalized across agents into one shape: input, output,
 cache-write (cache creation), cache-read, reasoning.

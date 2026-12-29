@@ -266,6 +266,13 @@ func TestLocateOpenCodeBodies(t *testing.T) {
 		`{"type":"message","id":"m","data":{"role":"assistant"},"parts":[{"id":"p","data":{"type":"tool","tool":"read","callID":"c1","state":{"status":"completed","input":{"filePath":"/tmp/a.txt"},"output":"hello"}}}]}`,
 		`{"type":"message","id":"m","data":{"role":"assistant"},"parts":[{"id":"p","data":{"type":"tool","tool":"bash","callID":"c1","state":{"status":"error","input":{"command":"ls"},"error":"boom"}}}]}`,
 		`{"type":"message","id":"m","data":{"role":"assistant"},"parts":[{"id":"p","data":{"type":"tool","tool":"grep","callID":"c1","state":{"status":"running","input":{"pattern":"x"}}}}]}`,
+		// An OpenCode 1 error is text, even when that text holds JSON.
+		`{"type":"message","id":"m","data":{"role":"assistant"},"parts":[{"id":"p","data":{"type":"tool","tool":"bash","callID":"c1","state":{"status":"error","input":{"command":"ls"},"error":"failed: {\"message\":\"boom\"}"}}}]}`,
+		// OpenCode 2 returns content blocks, and an error object when a call fails.
+		`{"type":"message","id":"m","message_type":"assistant","data":{},"parts":[{"data":{"type":"tool","id":"c1","name":"read","state":{"status":"completed","input":{"path":"a.txt"},"content":[{"type":"text","text":"hello"},{"type":"file","uri":"media:ab","mime":"image/png"}]}}}]}`,
+		`{"type":"message","id":"m","message_type":"assistant","data":{},"parts":[{"data":{"type":"tool","id":"c1","name":"shell","state":{"status":"error","error":{"type":"tool.execution","message":"boom"},"input":{"command":"ls"}}}}]}`,
+		`{"type":"message","id":"m","message_type":"assistant","data":{},"parts":[{"data":{"type":"tool","id":"c1","name":"shell","state":{"status":"error","error":{"type":"tool.execution","message":"exit 1"},"content":[{"type":"text","text":"partial output"}],"input":{"command":"ls"}}}}]}`,
+		`{"type":"message","id":"m","message_type":"assistant","data":{},"parts":[{"data":{"type":"tool","id":"c1","name":"shell","state":{"status":"running","input":{"command":"ls"},"metadata":{}}}}]}`,
 		`{"type":"session","id":"s","directory":"/home/grace"}`,
 		`{"type":"message","id":"m","data":{"role":"user"},"parts":[{"id":"p","data":{"type":"text","text":"no body"}}]}`,
 	}

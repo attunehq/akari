@@ -42,7 +42,7 @@ func toolCategory(name string) string {
 		return "read"
 	case "write", "writefile", "create":
 		return "write"
-	case "edit", "apply_patch", "applypatch", "str_replace", "strreplace", "search_replace", "multiedit":
+	case "edit", "apply_patch", "applypatch", "patch", "str_replace", "strreplace", "search_replace", "multiedit":
 		return "edit"
 	case "bash", "shell", "shell_command", "exec_command", "run", "execute", "run_terminal_command":
 		return "bash"

@@ -685,11 +685,12 @@ func sessionSignature(agent string, e gjson.Result) bool {
 		return e.Get("params.sessionId").Exists() && e.Get("params.update.sessionUpdate").Exists()
 	case "opencode":
 		// The client-materialized JSONL opens with a session header, then message
-		// lines that carry a role on their data object.
+		// lines that carry a role on their data object (OpenCode 1) or a message
+		// type of their own (OpenCode 2).
 		if e.Get("type").String() == "session" {
 			return e.Get("id").Exists()
 		}
-		return e.Get("type").String() == "message" && e.Get("data.role").Exists()
+		return e.Get("type").String() == "message" && (e.Get("data.role").Exists() || e.Get("message_type").Exists())
 	}
 	return false
 }
