@@ -1098,6 +1098,10 @@ var table = map[string][]DatedRate{
 	// Qwen3.8 Omni Flash bills cache writes at the input rate. Verified 2026-12-10:
 	// https://opencode.ai/docs/console/models/
 	"opencode/qwen3.8-omni-flash": flat(Rate{Input: 0.113, Output: 0.382, CacheWrite: 0.113, CacheRead: 0.014}),
+	// Zen sells SubQ Savant 1.4 and 1.5 at OpenCode Go's price for them. Verified
+	// 2026-12-29: https://opencode.ai/docs/console/models/
+	"opencode/subq-savant-1.4": flat(Rate{Input: 0.10, Output: 0.50, CacheRead: 0.01}),
+	"opencode/subq-savant-1.5": flat(Rate{Input: 0.10, Output: 0.50, CacheRead: 0.01}),
 
 	// xAI Grok, as served through the Grok CLI (grok.com accounts). The Grok
 	// reducer prefers turn_completed costUsdTicks when present (1 tick = 1e-10

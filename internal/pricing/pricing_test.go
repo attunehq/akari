@@ -389,6 +389,8 @@ func TestProviderSpecificRates(t *testing.T) {
 		{"opencode/hy4", 0.834, 2.501, 0.042},
 		{"opencode/minimax-m3.1-flash", 0.15, 0.60, 0.015},
 		{"opencode/nemotron-3.5-super-vl", 0.15, 0.50, 0.02},
+		{"opencode/subq-savant-1.4", 0.10, 0.50, 0.01},
+		{"opencode/subq-savant-1.5", 0.10, 0.50, 0.01},
 	}
 	for _, c := range cases {
 		r, ok := RateAt(c.model, anytime)
