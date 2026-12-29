@@ -14,6 +14,11 @@ import (
 // Tool calls live on the same line as their results. Subagent transcripts set
 // parent_id on the header (the child names its parent, like Codex); each session
 // keeps its own usage ledger.
+//
+// A message line carries OpenCode's own row as its data. OpenCode 1 names the
+// speaker in data.role and keeps all content in parts. OpenCode 2 gives each row
+// a type, which the client writes as message_type, and stores more than turns:
+// notes it injected, commands the user ran, compactions, and markers.
 func (r *reducer) reduceOpenCode(region []byte, base int64) error {
 	return eachLine(region, base, func(line []byte, offset int64) error {
 		if !gjson.ValidBytes(line) {
@@ -63,7 +68,22 @@ func (r *reducer) reduceOpenCodeMessage(e gjson.Result, offset int64) {
 	r.observe(ts)
 	r.closeTurn()
 
-	switch data.Get("role").String() {
+	kind := e.Get("message_type").String()
+	if kind == "" {
+		kind = data.Get("role").String()
+	}
+	switch kind {
+	case "synthetic", "system", "skill":
+		if text := data.Get("text").String(); text != "" {
+			r.addContext(text, ts)
+		}
+
+	case "shell":
+		r.addContext(openCodeShellText(data), ts)
+
+	case "compaction":
+		r.reduceOpenCodeCompaction(e, ts, offset)
+
 	case "user":
 		r.addUser(openCodeText(e), ts)
 		r.reduceOpenCodeEvents(e, ts)
@@ -71,7 +91,7 @@ func (r *reducer) reduceOpenCodeMessage(e gjson.Result, offset int64) {
 	case "assistant":
 		ord := r.nextOrdinal
 		r.nextOrdinal++
-		model := providerModel(data.Get("providerID").String(), data.Get("modelID").String())
+		model := openCodeModel(data)
 		op := MessageOp{Ordinal: ord, Role: RoleAssistant, Model: model, Timestamp: ts}
 		var textParts, thinkParts []string
 		callIndex := 0
@@ -96,23 +116,23 @@ func (r *reducer) reduceOpenCodeMessage(e gjson.Result, offset int64) {
 				op.HasThinking = true
 			case "tool":
 				op.HasToolUse = true
-				name := pd.Get("tool").String()
+				name := firstString(pd, "tool", "name")
 				state := pd.Get("state")
 				tc := ToolCall{
 					MessageOrdinal: ord, CallIndex: callIndex,
 					ToolName: name, Category: toolCategory(name),
 					FilePath: toolFilePath(state.Get("input")),
-					CallUID:  pd.Get("callID").String(),
+					CallUID:  firstString(pd, "callID", "id"),
 				}
 				setToolInput(&tc, state.Get("input"), "application/json")
 				r.d.ToolCalls = append(r.d.ToolCalls, tc)
 				openCodeApplyToolResult(r, tc.CallUID, state)
-				if name == "task" {
-					if child := pd.Get("metadata.sessionId").String(); child != "" {
+				if name == "task" || name == "subagent" {
+					if child := firstString(pd, "metadata.sessionId", "state.metadata.sessionID"); child != "" {
 						r.addEvent(EventSubagentActivity, map[string]any{
 							"child_session_id": child,
 							"state":            state.Get("status").String(),
-							"subagent_type":    state.Get("input.subagent_type").String(),
+							"subagent_type":    firstString(state, "input.subagent_type", "input.agent"),
 							"description":      state.Get("input.description").String(),
 						}, ts)
 					}
@@ -129,30 +149,93 @@ func (r *reducer) reduceOpenCodeMessage(e gjson.Result, offset int64) {
 		op.ThinkingText = strings.Join(thinkParts, "\n")
 		r.d.Messages = append(r.d.Messages, op)
 
-		if errMsg := openCodeAPIError(data); errMsg != "" {
-			r.addEvent(EventAPIError, map[string]any{"message": errMsg}, ts)
-		}
-		if u := data.Get("tokens"); u.Exists() {
-			input := int(u.Get("input").Int())
-			output := int(u.Get("output").Int())
-			reasoning := int(u.Get("reasoning").Int())
-			cacheRead := int(u.Get("cache.read").Int())
-			cacheWrite := int(u.Get("cache.write").Int())
-			if input != 0 || output != 0 || reasoning != 0 || cacheRead != 0 || cacheWrite != 0 {
-				o := ord
-				r.addUsage(Usage{
-					MessageOrdinal: &o, Model: model,
-					Input: input, Output: output,
-					CacheWrite: cacheWrite, CacheRead: cacheRead,
-					Reasoning:  reasoning,
-					OccurredAt: ts, DedupKey: e.Get("id").String(),
-				}, offset)
-			}
-		}
+		r.addOpenCodeFailure(data, ts)
+		r.addOpenCodeUsage(e, &ord, model, ts, offset)
 
 	default:
 		r.reduceOpenCodeEvents(e, ts)
 	}
+}
+
+// addOpenCodeFailure records why a request ended early, if it did: the user
+// stopped it, or the API failed.
+func (r *reducer) addOpenCodeFailure(data gjson.Result, ts time.Time) {
+	msg := openCodeAPIError(data)
+	if msg == "" {
+		return
+	}
+	switch firstString(data, "error.name", "error.type") {
+	case "MessageAbortedError", "aborted":
+		r.addEvent(EventTurnAborted, map[string]any{"reason": msg}, ts)
+	default:
+		r.addEvent(EventAPIError, map[string]any{"message": msg}, ts)
+	}
+}
+
+// addOpenCodeUsage records the tokens a message's request used. A forked session
+// starts with a copy of the messages before the fork, token counts included; the
+// session it forked already counts those.
+func (r *reducer) addOpenCodeUsage(e gjson.Result, ord *int, model string, ts time.Time, offset int64) {
+	if e.Get("copied").Bool() {
+		return
+	}
+	u := e.Get("data.tokens")
+	usage := Usage{
+		MessageOrdinal: ord, Model: model,
+		Input: int(u.Get("input").Int()), Output: int(u.Get("output").Int()),
+		CacheWrite: int(u.Get("cache.write").Int()), CacheRead: int(u.Get("cache.read").Int()),
+		Reasoning:  int(u.Get("reasoning").Int()),
+		OccurredAt: ts, DedupKey: e.Get("id").String(),
+	}
+	if usage.Input == 0 && usage.Output == 0 && usage.Reasoning == 0 && usage.CacheRead == 0 && usage.CacheWrite == 0 {
+		return
+	}
+	r.addUsage(usage, offset)
+}
+
+// reduceOpenCodeCompaction records an OpenCode 2 compaction: the event, the
+// summary that replaced the history, and what writing it cost. OpenCode 1 writes
+// the summary as an ordinary assistant turn, with a compaction part beside it.
+func (r *reducer) reduceOpenCodeCompaction(e gjson.Result, ts time.Time, offset int64) {
+	data := e.Get("data")
+	if data.Get("status").String() == "completed" {
+		r.addEvent(EventCompaction, map[string]any{"auto": data.Get("reason").String() == "auto"}, ts)
+	}
+	var ord *int
+	if summary := data.Get("summary").String(); summary != "" {
+		o := r.addContext(summary, ts)
+		ord = &o
+	}
+	r.addOpenCodeFailure(data, ts)
+	r.addOpenCodeUsage(e, ord, openCodeModel(data), ts, offset)
+}
+
+// openCodeModel reads a message's model: flat fields in OpenCode 1, a model
+// object in OpenCode 2.
+func openCodeModel(data gjson.Result) string {
+	return providerModel(
+		firstString(data, "providerID", "model.providerID"),
+		firstString(data, "modelID", "model.id"))
+}
+
+// openCodeShellText renders a command the user ran from the prompt, which
+// OpenCode 2 adds to the conversation for the model to read.
+func openCodeShellText(data gjson.Result) string {
+	text := "$ " + data.Get("command").String()
+	if out := strings.TrimRight(data.Get("output.output").String(), "\n"); out != "" {
+		text += "\n" + out
+	}
+	return text
+}
+
+// firstString returns the first of paths that holds a nonempty string.
+func firstString(v gjson.Result, paths ...string) string {
+	for _, p := range paths {
+		if s := v.Get(p).String(); s != "" {
+			return s
+		}
+	}
+	return ""
 }
 
 // reduceOpenCodeEvents records non-turn parts on a user (or other) message,
@@ -170,23 +253,39 @@ func (r *reducer) reduceOpenCodeEvents(e gjson.Result, ts time.Time) {
 }
 
 func openCodeApplyToolResult(r *reducer, callUID string, state gjson.Result) {
-	status := state.Get("status").String()
-	switch status {
-	case "completed":
-		out := state.Get("output")
-		if !out.Exists() {
-			return
+	if body := openCodeResultBody(state); body.Exists() {
+		r.applyResult(callUID, body, state.Get("status").String() == "error")
+	}
+}
+
+// openCodeResultPaths are the places under a tool part's state that can hold the
+// result, first match wins: OpenCode 1's output, OpenCode 2's content blocks, then
+// the failure, an object with a message in OpenCode 2 and a string in OpenCode 1.
+var openCodeResultPaths = [][]Step{
+	{Key("output")},
+	{Key("content")},
+	{Key("error"), Key("message")},
+	{Key("error")},
+}
+
+// openCodeResultBody returns a finished call's result, or a result that does not
+// exist while the call is still open or when it left nothing.
+func openCodeResultBody(state gjson.Result) gjson.Result {
+	switch state.Get("status").String() {
+	case "completed", "error":
+	default:
+		return gjson.Result{}
+	}
+	for _, path := range openCodeResultPaths {
+		keys := make([]string, len(path))
+		for i, step := range path {
+			keys[i] = string(step.(Key))
 		}
-		r.applyResult(callUID, out, false)
-	case "error":
-		if out := state.Get("output"); out.Exists() {
-			r.applyResult(callUID, out, true)
-			return
-		}
-		if errv := state.Get("error"); errv.Exists() {
-			r.applyResult(callUID, errv, true)
+		if v := state.Get(strings.Join(keys, ".")); v.Exists() {
+			return v
 		}
 	}
+	return gjson.Result{}
 }
 
 func openCodeText(e gjson.Result) string {
@@ -198,6 +297,9 @@ func openCodeText(e gjson.Result) string {
 				parts = append(parts, t)
 			}
 		}
+	}
+	if len(parts) == 0 {
+		return e.Get("data.text").String() // OpenCode 2 keeps the prompt on the message
 	}
 	return strings.Join(parts, "\n")
 }
@@ -223,7 +325,7 @@ func openCodeAPIError(data gjson.Result) string {
 	if m := err.Get("message").String(); m != "" {
 		return m
 	}
-	return err.Get("name").String()
+	return firstString(err, "name", "type")
 }
 
 func parseUnixMilli(ms int64) time.Time {
@@ -234,8 +336,7 @@ func parseUnixMilli(ms int64) time.Time {
 }
 
 // opencodeBodyFields lifts OpenCode tool inputs (state.input) and terminal
-// results (state.output, or state.error on failure). The cases mirror
-// reduceOpenCode's tool branch.
+// results (see openCodeResultPaths). The cases mirror reduceOpenCode's tool branch.
 func opencodeBodyFields(e gjson.Result) []bodyField {
 	if e.Get("type").String() != "message" {
 		return nil
@@ -251,18 +352,7 @@ func opencodeBodyFields(e gjson.Result) []bodyField {
 		if f, ok := rawField(in, in.Raw, "application/json", bodyKindInput); ok {
 			fields = append(fields, f)
 		}
-		switch state.Get("status").String() {
-		case "completed":
-			out := state.Get("output")
-			c, media := bodyContent(out)
-			if f, ok := rawField(out, c, media, bodyKindResult); ok {
-				fields = append(fields, f)
-			}
-		case "error":
-			body := state.Get("output")
-			if !body.Exists() {
-				body = state.Get("error")
-			}
+		if body := openCodeResultBody(state); body.Exists() {
 			c, media := bodyContent(body)
 			if f, ok := rawField(body, c, media, bodyKindResult); ok {
 				fields = append(fields, f)
@@ -273,7 +363,7 @@ func opencodeBodyFields(e gjson.Result) []bodyField {
 }
 
 // locateOpenCode finds OpenCode tool bodies: each tool part's state.input and,
-// when the call is terminal, its state.output or state.error. It is the
+// when the call is terminal, its result (see openCodeResultPaths). It is the
 // streaming twin of opencodeBodyFields.
 func locateOpenCode(s *lineSource, emit func(BodyLocation) error) error {
 	typ, err := s.topType(Key("type"))
@@ -295,8 +385,10 @@ func (s *lineSource) locateOpenCodePart(data ValueSpan, emit func(BodyLocation) 
 		{Key("type")},
 		{Key("state"), Key("status")},
 		{Key("state"), Key("input")},
-		{Key("state"), Key("output")},
-		{Key("state"), Key("error")},
+	}
+	firstResult := len(paths)
+	for _, p := range openCodeResultPaths {
+		paths = append(paths, append([]Step{Key("state")}, p...))
 	}
 	r := CanonicalBodyReader(s.ctx, s.f, s.base, data, BodyRaw)
 	located, err := LocateValues(s.ctx, paths, readerWindows(r))
@@ -337,16 +429,16 @@ func (s *lineSource) locateOpenCodePart(data ValueSpan, emit func(BodyLocation) 
 	if status != "completed" && status != "error" {
 		return nil
 	}
-	out, ok := spans[3]
-	if !ok || out.End <= out.Start {
-		out, ok = spans[4]
+	for i := firstResult; i < len(paths); i++ {
+		out, ok := spans[i]
 		if !ok || out.End <= out.Start {
-			return nil
+			continue
 		}
+		loc, ok, err := s.classifyResult(out)
+		if err != nil || !ok {
+			return err
+		}
+		return emit(loc)
 	}
-	loc, ok, err := s.classifyResult(out)
-	if err != nil || !ok {
-		return err
-	}
-	return emit(loc)
+	return nil
 }

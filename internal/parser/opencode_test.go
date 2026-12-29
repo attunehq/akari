@@ -133,3 +133,78 @@ func TestParseOpenCodeRedactedThinkingUsesEncryptedWeight(t *testing.T) {
 		t.Errorf("thinking = text %q bytes %d has=%v", m.ThinkingText, m.ThinkingBytes, m.HasThinking)
 	}
 }
+
+func TestParseOpenCodeV2(t *testing.T) {
+	s, err := Parse(AgentOpenCode, loadFixture(t, "opencode_v2.jsonl"))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+
+	// The user typed three prompts. What OpenCode injected is context, and markers
+	// add no message.
+	wantRoles := []Role{
+		RoleUser, RoleAssistant, RoleContext, // the fork's copied history and its notice
+		RoleUser, RoleAssistant,
+		RoleContext, RoleContext, RoleContext, RoleContext, RoleContext, // subagent report, system, skill, shell, compaction
+		RoleUser, RoleAssistant, RoleAssistant,
+	}
+	if len(s.Messages) != len(wantRoles) {
+		t.Fatalf("messages = %d, want %d", len(s.Messages), len(wantRoles))
+	}
+	for i, want := range wantRoles {
+		if s.Messages[i].Role != want {
+			t.Errorf("message %d role = %q, want %q (%q)", i, s.Messages[i].Role, want, s.Messages[i].Content)
+		}
+	}
+	if got := s.Messages[3].Content; got != "Fix the login bug" {
+		t.Errorf("prompt = %q", got)
+	}
+	turn := s.Messages[4]
+	if turn.Model != "opencode/grok-4.6" || turn.Content != "Looking at the auth module" || turn.ThinkingText != "Consider the auth module" {
+		t.Errorf("turn = %+v", turn)
+	}
+	if got := s.Messages[8].Content; got != "$ git status\nnothing to commit" {
+		t.Errorf("user command = %q", got)
+	}
+
+	type call struct{ name, category, path, detail, status, body string }
+	wantCalls := []call{
+		{"shell", "bash", "", "go test ./...", "ok", "ok  auth  0.1s\n"},
+		{"read", "read", "missing.ts", "", "error", "File not found: missing.ts"},
+		{"edit", "edit", "src/auth.ts", "", "ok", "Edited src/auth.ts (1 replacement)"},
+		{"patch", "edit", "", "", "ok", "Patched 1 file"},
+		{"subagent", "", "", "Map the auth package", "ok", "The subagent is working in the background."},
+		{"write", "write", "", "", "", ""},
+	}
+	if len(s.ToolCalls) != len(wantCalls) {
+		t.Fatalf("tool calls = %d, want %d", len(s.ToolCalls), len(wantCalls))
+	}
+	for i, want := range wantCalls {
+		tc := s.ToolCalls[i]
+		if got := (call{tc.ToolName, tc.Category, tc.FilePath, tc.Detail, tc.ResultStatus, tc.ResultBody}); got != want {
+			t.Errorf("tool call %d = %+v, want %+v", i, got, want)
+		}
+	}
+
+	// The copied turn's 500 input tokens belong to the session this one forked.
+	if len(s.UsageEvent) != 2 {
+		t.Fatalf("usage events = %d, want the turn and the compaction", len(s.UsageEvent))
+	}
+	if u := s.UsageEvent[0]; u.Input != 100 || u.Output != 50 || u.Reasoning != 20 || u.CacheRead != 30 || u.CacheWrite != 10 || u.Model != "opencode/grok-4.6" {
+		t.Errorf("turn usage = %+v", u)
+	}
+	if u := s.UsageEvent[1]; u.Input != 900 || u.Output != 60 || u.Model != "opencode/grok-4.6" {
+		t.Errorf("compaction usage = %+v", u)
+	}
+
+	var kinds []string
+	for _, ev := range s.Events {
+		kinds = append(kinds, ev.Kind)
+	}
+	if got, want := strings.Join(kinds, " "), strings.Join([]string{EventSubagentActivity, EventCompaction, EventTurnAborted, EventAPIError}, " "); got != want {
+		t.Errorf("events = %s, want %s", got, want)
+	}
+	if !strings.Contains(s.Events[0].AttrsJSON, `"child_session_id":"ses_child"`) || !strings.Contains(s.Events[0].AttrsJSON, `"subagent_type":"explore"`) {
+		t.Errorf("subagent event = %s", s.Events[0].AttrsJSON)
+	}
+}

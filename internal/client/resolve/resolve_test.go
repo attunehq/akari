@@ -47,6 +47,9 @@ func TestPeekHeader(t *testing.T) {
 		`{"type":"session","id":"p-7","cwd":"/home/grace/proj"}`+"\n")
 	opencode := writeFile(t, dir, "ses_1.jsonl",
 		`{"type":"session","id":"ses_1","directory":"/home/grace/app","branch":"main"}`+"\n")
+	opencode2 := writeFile(t, dir, "ses_2.jsonl",
+		`{"type":"session","id":"ses_2","directory":"/home/grace/app"}`+"\n"+
+			`{"type":"message","id":"msg_1","message_type":"user","data":{"text":"hi"},"parts":[]}`+"\n")
 
 	cases := []struct {
 		agent, path                 string
@@ -56,6 +59,7 @@ func TestPeekHeader(t *testing.T) {
 		{"codex", codex, "/home/grace/api", "dev", "x-9"},
 		{"pi", pi, "/home/grace/proj", "", "p-7"},
 		{"opencode", opencode, "/home/grace/app", "main", "ses_1"},
+		{"opencode", opencode2, "/home/grace/app", "", "ses_2"},
 	}
 	for _, c := range cases {
 		h, err := PeekHeader(discover.File{Agent: c.agent, Root: dir, Path: c.path})

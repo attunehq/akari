@@ -677,4 +677,9 @@ package parse
 //
 // Epoch 75 -> 76: price Subquadratic's SubQ Savant 1.4 and 1.5 on OpenCode Zen
 // (opencode/subq-savant-1.4 and -1.5). No golden fixture uses these models.
-const Epoch = 76
+//
+// Epoch 76 -> 77: read sessions OpenCode 2 wrote. It keeps them in new tables with
+// new shapes, which no build before this one uploaded. The opencode_v2 fixture and
+// its golden are new. A turn the user stopped in OpenCode is now a turn_aborted
+// event instead of an api_error; opencode.jsonl has none, so its golden holds.
+const Epoch = 77
