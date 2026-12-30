@@ -10,7 +10,7 @@ require (
 	github.com/jackc/pgx/v5 v5.14.1
 	github.com/klauspost/compress v1.21.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
-	github.com/tidwall/gjson v1.22.2
+	github.com/tidwall/gjson v1.22.3
 	github.com/tidwall/match v1.2.3
 	golang.org/x/crypto v0.62.0
 	golang.org/x/image v0.49.0
