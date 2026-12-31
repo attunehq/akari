@@ -53,6 +53,10 @@ interrupted run is finished by the next.
    of the run. In a fresh worktree run `go generate ./...` first, or
    `govulncheck` stops on undefined `web.*` names. Do not rely on the alerts
    alone: `bun audit` has found an advisory that GitHub had not raised.
+   When no release of a package accepts the fixed version of something it depends
+   on, force it with an `overrides` entry in `frontend/package.json`. An override
+   also holds later versions back, so every run, check whether each one is still
+   needed and remove it once the package accepts the fixed version.
 3. **Dependencies and toolchains** (see below).
 4. **Model releases and pricing** (see below).
 5. **Issues and external PRs** (see below).
