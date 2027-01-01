@@ -250,6 +250,8 @@ func TestNewModelRates(t *testing.T) {
 		{"openai/gpt-6-luna", 0.10, 0.50, 0.125, 0.01},
 		{"grok-4.7", 2, 6, 0, 0.50},
 		{"xai/grok-4.7", 2, 6, 0, 0.50},
+		{"grok-5-beta", 1, 3, 0, 0.10},
+		{"xai/grok-5-beta", 1, 3, 0, 0.10},
 		{"claude-sonnet-5-5", 2, 10, 2.50, 0.10},
 		{"anthropic/claude-sonnet-5-5", 2, 10, 2.50, 0.10},
 		{"gpt-6.1-sol", 2, 10, 2.50, 0.10},
@@ -558,7 +560,8 @@ func TestGPT56DatedWindows(t *testing.T) {
 		{"openrouter minimax before groq", "openrouter/minimax/minimax-m2.7", openrouterMiniMaxGroq.Add(-time.Nanosecond), 0.30, 1.20, 0, 0.06},
 		{"openrouter minimax on groq", "openrouter/minimax/minimax-m2.7", openrouterMiniMaxGroq, 0.60, 1.80, 0, 0},
 		// Gemini 3.7 Flash at the standard endpoint's rate, not flex's half price.
-		{"openrouter gemini 3.7 flash standard", "openrouter/google/gemini-3.7-flash", anytime, 0.75, 3.75, 0.041667, 0.075},
+		{"openrouter gemini 3.7 flash introductory", "openrouter/google/gemini-3.7-flash", googleGeminiFlashIntroEnd.Add(-time.Nanosecond), 0.75, 3.75, 0.041667, 0.075},
+		{"openrouter gemini 3.7 flash at full price", "openrouter/google/gemini-3.7-flash", googleGeminiFlashIntroEnd, 1.50, 7.50, 0.083333, 0.15},
 		{"openrouter qwen3.8 max", "openrouter/qwen/qwen3.8-max", anytime, 2, 6, 2.50, 0.25},
 		{"openrouter qwen3.8 flash at alibaba's default endpoint", "openrouter/qwen/qwen3.8-flash", anytime, 0.113, 0.382, 0.177, 0.014},
 		{"openrouter qwen3.8 flash before alibaba's reprice", "openrouter/qwen/qwen3.8-flash", openrouterQwen38FlashReprice.Add(-time.Nanosecond), 0.113, 0.382, 0.177, 0.014},
@@ -629,7 +632,7 @@ func TestUnlistedModelsAreUnknown(t *testing.T) {
 		"gpt-5.1-mini", "gpt-5.2-codex-mini", "gpt-5.2-codex-max", // tiers 5.1 and 5.2 never shipped
 		"gpt-5.1-chat-latest", "gpt-5.2-chat-latest", // ChatGPT aliases, not Codex models
 		"grok-build", "grok-build-0.2", "openrouter/x-ai/grok-build-0.1",
-		"grok-4.7-latest", "grok-4.20", "grok-4.20-reasoning", // moving aliases and dateless 4.20 names
+		"grok-5", "grok-4.7-latest", "grok-4.20", "grok-4.20-reasoning", // moving aliases and dateless 4.20 names
 		"zai/glm-4.7-flash", "zai/glm-4.5-flash", // free tiers
 		"google-ai-plan/gemini-flash-lite-latest", "gemini-4-carbon", // moving alias; no unqualified Gemini keys
 		"openrouter/z-ai/glm-5.5", "opencode-go/glm-5.5", // routers do not inherit Z.AI's direct rate
