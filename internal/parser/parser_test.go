@@ -20,6 +20,26 @@ func loadFixture(t *testing.T, name string) []byte {
 	return raw
 }
 
+// A line nested millions of levels deep must be skipped like any other malformed
+// line. gjson before 1.22.4 validated it by unbounded recursion, which overflowed
+// the goroutine stack and killed the whole process: one uploaded line could take
+// the server down, and again on every rebuild of its session.
+func TestParseSurvivesDeeplyNestedLine(t *testing.T) {
+	const depth = 8_000_000
+	raw := []byte(strings.Repeat("[", depth) + strings.Repeat("]", depth) + "\n")
+	for _, agent := range Agents {
+		t.Run(string(agent), func(t *testing.T) {
+			s, err := Parse(agent, raw)
+			if err != nil {
+				t.Fatalf("parse: %v", err)
+			}
+			if len(s.Messages) != 0 {
+				t.Errorf("messages = %d, want 0", len(s.Messages))
+			}
+		})
+	}
+}
+
 func TestParseClaude(t *testing.T) {
 	s, err := Parse(AgentClaude, loadFixture(t, "claude.jsonl"))
 	if err != nil {
