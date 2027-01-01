@@ -35,7 +35,7 @@ type Options struct {
 	Rescan          time.Duration // rediscovery safety net interval
 	Usage           time.Duration // vendor account-usage collection interval
 	PressureBackoff time.Duration // pause after a network, server, or process-capacity failure
-	// StoreRefresh sets the hard deadline for a coalesced OpenCode/omp store
+	// StoreRefresh sets the hard deadline for a coalesced OpenCode or Grok store
 	// discovery while the store is being written continuously. See storeRefresh.
 	StoreRefresh time.Duration
 	// Excludes are glob patterns of paths to skip (see discover.Excluder). They
@@ -375,7 +375,7 @@ func (r *runState) worker(ctx context.Context) {
 	}
 }
 
-// storeRefresh coalesces OpenCode/omp store events into a single discovery pass.
+// storeRefresh coalesces OpenCode or Grok store events into a single discovery pass.
 //
 // One SQLite transaction touches the database and its -wal, and an
 // active agent commits many times a second, so every such write used to run a
@@ -444,7 +444,7 @@ func (w *Watcher) handleEvent(fsw *fsnotify.Watcher, ev fsnotify.Event, known ma
 	if ev.Op&(fsnotify.Create|fsnotify.Write|fsnotify.Rename|fsnotify.Remove) == 0 {
 		return
 	}
-	if w.isOpenCodeStoreEvent(ev.Name) {
+	if w.isOpenCodeStoreEvent(ev.Name) || w.isGrokStoreEvent(ev.Name) {
 		if err := fsw.Add(ev.Name); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			w.opt.Logf("watch store %s: %v", ev.Name, err)
 		}
@@ -661,6 +661,23 @@ func (w *Watcher) isOpenCodeStoreEvent(path string) bool {
 			name = "opencode.db"
 		}
 		if base == name || base == name+"-wal" {
+			return true
+		}
+	}
+	return false
+}
+
+// isGrokStoreEvent reports a change to a file that a Grok 2 transcript is made from.
+func (w *Watcher) isGrokStoreEvent(path string) bool {
+	if !discover.IsGrokStoreFile(filepath.Base(path)) {
+		return false
+	}
+	for _, r := range w.roots {
+		if r.Agent != "grok" {
+			continue
+		}
+		dir, notice, err := discover.ResolveRoot(r)
+		if err == nil && notice == "" && within(dir, path) {
 			return true
 		}
 	}

@@ -22,8 +22,8 @@ does not assume the reader has seen any other tool.
   Claude Code, Codex, pi, Cursor (the cursor-agent CLI), Grok (the Grok CLI),
   and OpenCode. Cursor is transcript-only: its CLI persists no model, token
   usage, tool results, or reasoning, so its sessions parse without a usage ledger
-  and stay outside the money and thinking panels. OpenCode stores sessions in
-  SQLite; the client materializes JSONL from that database before upload.
+  and stay outside the money and thinking panels. OpenCode and Grok 2 store
+  sessions in SQLite; the client materializes JSONL from them before upload.
 - Normalize sessions to a project by **git remote**, so the same repository is
   one project regardless of local path, branch, or worktree, and regardless of
   which machine or user it came from.
@@ -234,7 +234,8 @@ never name the parent). A Grok parent's reported usage also aggregates its
 children's spend, so a claimed child keeps its full transcript but the rebuild
 writes no usage ledger for it: the spend counts once, on the parent. A subagent
 that outlives the turn that spawned it is in no turn's usage, so it keeps its
-ledger; the parent's `turn_end` event names it in `unbilled_subagents`.
+ledger; the parent's `turn_end` event names it in `unbilled_subagents`. Grok 2
+leaves every subagent out of its parent's turn, so there each one keeps its ledger.
 
 Cross-user duplication is expected and kept: if two people run agents in the same
 repo, those are two sessions (different `user_id`), both visible to everyone and
@@ -740,6 +741,30 @@ Per-agent specifics the parser must handle:
   `type: "session"` header carrying `cwd`; subsequent lines are messages. Each
   assistant message carries its provider and model, which form the pricing
   identity.
+- **Grok** keeps sessions in one of two places, and the server sees one format:
+  - Grok 1 appends one ACP session update per line to
+    `~/.grok/sessions/<encoded-cwd>/<id>/updates.jsonl`, which uploads as is.
+  - Grok 2 (the `unified` install channel) gives each session a SQLite database,
+    `~/.grok/agent-host/sessions/<id>/session.sqlite`, with token counts beside it
+    in `usage.json`. The client writes the `updates.jsonl` Grok 1 would have, so
+    the server needs only one Grok parser.
+
+  A Grok 2 database holds protobuf records, each stored under its SHA-256. The
+  manifest names the latest root record, which lists the turns; a turn lists its
+  steps; and a tool step's arguments and output are in the model messages that
+  share its call id. Records are only ever added, compaction included, so the
+  transcript only grows. Three things need care:
+  - **Spend.** `usage.json` has a row per turn and one per subagent run, and only
+    the top-level session has the file. The client gives each subagent its own rows,
+    and waits up to a minute after a turn ends for the turn's row to appear.
+  - **Sessions that began in Grok 1.** Resuming one in Grok 2 keeps its id and
+    leaves the old file as it was. The client joins the two: the Grok 1 file, then
+    the turns Grok 2 added.
+  - **Forks.** A fork starts with copies of its source's turns. The client writes
+    those without token counts, since the source already has them.
+
+  Grok has code for a second database layout that it does not use yet. The client
+  reports a session in a layout it does not know as an error rather than skip it.
 - **OpenCode** (`~/.local/share/opencode/opencode.db`): a SQLite database. The
   client materializes one JSONL file per session (a `type: "session"` header,
   then one `type: "message"` line per message with its parts nested). Subagent
@@ -1364,7 +1389,8 @@ see Config):
   header), `PI_DIR`.
 - Cursor: `~/.cursor/projects/*/agent-transcripts/*/*.jsonl` (no documented
   override).
-- Grok: `~/.grok/sessions/<url-encoded cwd>/*/updates.jsonl`, `GROK_HOME`.
+- Grok: `~/.grok/sessions/<url-encoded cwd>/*/updates.jsonl` and
+  `~/.grok/agent-host/sessions/*/session.sqlite`, `GROK_HOME`.
 - OpenCode: `~/.local/share/opencode/opencode.db`, `OPENCODE_DATA_DIR` or
   `OPENCODE_DB` (and `XDG_DATA_HOME/opencode` when that is set).
 

@@ -27,6 +27,10 @@ import (
 // includes that one, not even the turn its finish wakes, so the turn_end event lists
 // it under unbilled_subagents and the store keeps its ledger (measured on Grok
 // 1.0.116; the session total in Grok's own usage.json agrees).
+//
+// Grok 2 writes no updates.jsonl. The client makes one from the session's database
+// (see discover/grok.go), with one difference: Grok 2 counts no subagent in its
+// parent's turn, so every subagent's finish comes after its parent's turn_completed.
 func (r *reducer) reduceGrok(region []byte, base int64) error {
 	return eachLine(region, base, func(line []byte, offset int64) error {
 		if !gjson.ValidBytes(line) {
@@ -52,6 +56,13 @@ func (r *reducer) reduceGrok(region []byte, base int64) error {
 				r.model = m
 			}
 			if t := u.Get("content.text").String(); t != "" {
+				// The client marks a prompt Grok 2 wrote itself, such as the one that wakes a
+				// session when a subagent finishes, and a command the user ran.
+				if u.Get("_meta.synthetic").Bool() {
+					r.flushGrokUser()
+					r.addContext(t, ts)
+					return nil
+				}
 				if len(r.grokUser) == 0 {
 					r.grokUserTS = ts
 				}

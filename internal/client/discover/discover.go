@@ -128,11 +128,16 @@ func Roots(cfg config.Client, env func(string) string, home string) []Root {
 	// the CLI documents no relocation variable.
 	roots = append(roots, Root{Agent: "cursor", Dir: filepath.Join(home, ".cursor", "projects"), Optional: true})
 
-	if dir := env("GROK_HOME"); dir != "" {
-		roots = append(roots, Root{Agent: "grok", Dir: filepath.Join(dir, "sessions")})
-	} else {
-		roots = append(roots, Root{Agent: "grok", Dir: filepath.Join(home, ".grok", "sessions"), Optional: true})
+	// Grok 1 and Grok 2 keep their sessions in separate folders, and a machine that
+	// has run only one of them has only that one.
+	grokHome := env("GROK_HOME")
+	if grokHome == "" {
+		grokHome = filepath.Join(home, ".grok")
 	}
+	roots = append(roots,
+		Root{Agent: "grok", Dir: filepath.Join(grokHome, "sessions"), Optional: env("GROK_HOME") == ""},
+		Root{Agent: "grok", Dir: filepath.Join(grokHome, "agent-host", "sessions"), Optional: true},
+	)
 
 	if db := env("OPENCODE_DB"); db != "" {
 		roots = append(roots, Root{Agent: "opencode", Dir: filepath.Dir(db), SessionDB: filepath.Base(db)})
@@ -179,8 +184,9 @@ func ErrorCount(err error) int {
 }
 
 // Matches reports whether path is a session file for the given agent.
-// Codex files are named rollout-*.jsonl; Grok keeps several JSONL files per
-// session directory, of which updates.jsonl is the session record; Claude, pi,
+// Codex files are named rollout-*.jsonl; Grok 1 keeps several JSONL files per
+// session directory, of which updates.jsonl is the session record, and Discover
+// makes the same file from a Grok 2 database (see grok.go); Claude, pi,
 // Cursor, and materialized OpenCode transcripts use any *.jsonl except Claude
 // Code's workflow journals (see claudeWorkflowJournal). OpenCode's on-disk
 // source is SQLite, so Discover does not walk its data directory for JSONL; it
@@ -200,6 +206,10 @@ func Matches(agent, path string) bool {
 		return name == "updates.jsonl"
 	case "claude":
 		return !claudeWorkflowJournal(path)
+	case "cursor":
+		// Grok 2 is built on Cursor's agent and also writes each subagent's transcript
+		// in Cursor's format. Those sessions are read from Grok's own database.
+		return !strings.Contains(filepath.ToSlash(path), "/agent-host/projects/")
 	}
 	return true
 }
@@ -234,6 +244,7 @@ func Discover(roots []Root, ex Excluder) (files []File, notices []string, err er
 	seen := map[string]bool{}
 	var out []File
 	var problems []error
+	var grokStores []grokStore
 	for _, root := range roots {
 		if root.Dir == "" {
 			if !root.Optional {
@@ -279,7 +290,8 @@ func Discover(roots []Root, ex Excluder) (files []File, notices []string, err er
 				}
 				return nil
 			}
-			if !Matches(root.Agent, path) {
+			store := root.Agent == "grok" && d.Name() == grokStoreName
+			if !store && !Matches(root.Agent, path) {
 				return nil
 			}
 			if ex.Excluded(path) {
@@ -302,12 +314,21 @@ func Discover(roots []Root, ex Excluder) (files []File, notices []string, err er
 				return nil
 			}
 			seen[path] = true
+			if store {
+				dir := filepath.Dir(path)
+				grokStores = append(grokStores, grokStore{root: walkDir, dir: dir, id: filepath.Base(dir)})
+				return nil
+			}
 			out = append(out, File{Agent: root.Agent, Root: walkDir, Path: path})
 			return nil
 		})
 		if werr != nil {
 			problems = append(problems, fmt.Errorf("walk %s root %s: %w", root.Agent, root.Dir, werr))
 		}
+	}
+	out, gerr := addGrokStores(out, grokStores, ex)
+	if gerr != nil {
+		problems = append(problems, gerr)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
 	if len(problems) > 0 {

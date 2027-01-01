@@ -596,12 +596,17 @@ func cursorPathHeader(f discover.File, h *Header) {
 // grokPathHeader fills the header fields Grok's updates.jsonl does not carry.
 // The session directory is named by URL-encoding the session's cwd
 // (~/.grok/sessions/<encoded-cwd>/<session-id>/updates.jsonl), so the cwd is a
-// pure function of the path. Subagent transcripts upload like any session: the
-// child's own directory never names its parent, so the server links it from the
-// parent transcript's subagent_spawned claims and drops its usage ledger there
-// (the parent's turn_completed usage already includes every subagent's spend).
+// pure function of the path. A transcript made from a Grok 2 database has a file
+// beside it that names the cwd instead. Subagent transcripts upload like any
+// session: the child's own directory never names its parent, so the server links it
+// from the parent transcript's subagent_spawned claims, and drops its usage ledger
+// when the parent's turn_completed usage already includes the child's spend.
 func grokPathHeader(f discover.File, h *Header) error {
 	dir := filepath.Dir(f.Path)
+	if raw, err := os.ReadFile(filepath.Join(dir, discover.GrokSourceName)); err == nil {
+		h.Cwd = gjson.GetBytes(raw, "cwd").String()
+		return nil
+	}
 	if cwd, err := url.PathUnescape(filepath.Base(filepath.Dir(dir))); err == nil {
 		// A decoded cwd is an absolute path (Unix or Windows drive form); anything
 		// else means the layout changed and the session resolves as orphaned.

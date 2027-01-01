@@ -1,0 +1,255 @@
+{
+  "Messages": [
+    {
+      "Ordinal": 0,
+      "Role": "user",
+      "Content": "Fix the login bug",
+      "ThinkingText": "",
+      "ThinkingBytes": 0,
+      "Model": "",
+      "HasThinking": false,
+      "HasToolUse": false,
+      "Timestamp": "2027-01-01T10:40:00Z"
+    },
+    {
+      "Ordinal": 1,
+      "Role": "assistant",
+      "Content": "Looking at auth \u003cb\u003e\u0026 co\u003c/b\u003e.\nFixed.",
+      "ThinkingText": "Read the auth package first.",
+      "ThinkingBytes": 28,
+      "Model": "grok-4.7",
+      "HasThinking": true,
+      "HasToolUse": true,
+      "Timestamp": "2027-01-01T10:40:00.1Z"
+    },
+    {
+      "Ordinal": 2,
+      "Role": "context",
+      "Content": "\u003csystem_notification\u003eA subagent finished.\u003c/system_notification\u003e",
+      "ThinkingText": "",
+      "ThinkingBytes": 0,
+      "Model": "",
+      "HasThinking": false,
+      "HasToolUse": false,
+      "Timestamp": "2027-01-01T10:40:05Z"
+    },
+    {
+      "Ordinal": 3,
+      "Role": "assistant",
+      "Content": "Noted.",
+      "ThinkingText": "",
+      "ThinkingBytes": 0,
+      "Model": "grok-4.7",
+      "HasThinking": false,
+      "HasToolUse": false,
+      "Timestamp": "2027-01-01T10:40:05.1Z"
+    }
+  ],
+  "ToolCalls": [
+    {
+      "MessageOrdinal": 1,
+      "CallIndex": 0,
+      "ToolName": "Read",
+      "Category": "read",
+      "FilePath": "auth.go",
+      "Detail": "",
+      "InputBody": "{\"path\":\"auth.go\"}",
+      "InputSHA256": "",
+      "InputBytes": 18,
+      "InputMediaType": "application/json",
+      "CallUID": "call-1",
+      "AttributionAgent": "",
+      "AttributionSkill": "",
+      "AttributionPlugin": ""
+    },
+    {
+      "MessageOrdinal": 1,
+      "CallIndex": 1,
+      "ToolName": "Shell",
+      "Category": "bash",
+      "FilePath": "",
+      "Detail": "go test ./...",
+      "InputBody": "{\"command\":\"go test ./...\"}",
+      "InputSHA256": "",
+      "InputBytes": 27,
+      "InputMediaType": "application/json",
+      "CallUID": "call-2",
+      "AttributionAgent": "",
+      "AttributionSkill": "",
+      "AttributionPlugin": ""
+    },
+    {
+      "MessageOrdinal": 1,
+      "CallIndex": 2,
+      "ToolName": "Task",
+      "Category": "",
+      "FilePath": "",
+      "Detail": "Map auth",
+      "InputBody": "{\"description\":\"Map auth\",\"prompt\":\"Map it\",\"subagent_type\":\"explore\"}",
+      "InputSHA256": "",
+      "InputBytes": 70,
+      "InputMediaType": "application/json",
+      "CallUID": "call-3",
+      "AttributionAgent": "",
+      "AttributionSkill": "",
+      "AttributionPlugin": ""
+    },
+    {
+      "MessageOrdinal": 1,
+      "CallIndex": 3,
+      "ToolName": "Task",
+      "Category": "",
+      "FilePath": "",
+      "Detail": "Map auth",
+      "InputBody": "{\"description\":\"Map auth\",\"prompt\":\"Map it\",\"subagent_type\":\"explore\"}",
+      "InputSHA256": "",
+      "InputBytes": 70,
+      "InputMediaType": "application/json",
+      "CallUID": "call-4",
+      "AttributionAgent": "",
+      "AttributionSkill": "",
+      "AttributionPlugin": ""
+    }
+  ],
+  "ToolResults": [
+    {
+      "CallUID": "call-1",
+      "Body": "package auth",
+      "BodySHA256": "",
+      "Bytes": 12,
+      "MediaType": "text/plain",
+      "Status": "ok",
+      "StructBody": "",
+      "StructSHA256": "",
+      "StructBytes": 0,
+      "StructMediaType": ""
+    },
+    {
+      "CallUID": "call-2",
+      "Body": "exit: 1\n",
+      "BodySHA256": "",
+      "Bytes": 8,
+      "MediaType": "text/plain",
+      "Status": "error",
+      "StructBody": "",
+      "StructSHA256": "",
+      "StructBytes": 0,
+      "StructMediaType": ""
+    },
+    {
+      "CallUID": "call-3",
+      "Body": "Agent ID: 0000aaaa-child-a",
+      "BodySHA256": "",
+      "Bytes": 26,
+      "MediaType": "text/plain",
+      "Status": "ok",
+      "StructBody": "",
+      "StructSHA256": "",
+      "StructBytes": 0,
+      "StructMediaType": ""
+    },
+    {
+      "CallUID": "call-4",
+      "Body": "Agent ID: 0000aaaa-child-b",
+      "BodySHA256": "",
+      "Bytes": 26,
+      "MediaType": "text/plain",
+      "Status": "ok",
+      "StructBody": "",
+      "StructSHA256": "",
+      "StructBytes": 0,
+      "StructMediaType": ""
+    }
+  ],
+  "Usage": [
+    {
+      "MessageOrdinal": 1,
+      "Model": "grok-4.7",
+      "Input": 2000,
+      "Output": 100,
+      "CacheWrite": 0,
+      "CacheWrite1h": 0,
+      "CacheRead": 400,
+      "Reasoning": 10,
+      "CostUSD": 0.0048,
+      "CostSource": "rate_table",
+      "ModelNamePublic": true,
+      "LongContext": false,
+      "FastMode": false,
+      "OccurredAt": "2027-01-01T10:40:00.9Z",
+      "DedupKey": "0000aaaa-parent-turn-0/grok-4.7",
+      "SourceOffset": 3633,
+      "SourceIndex": 0
+    },
+    {
+      "MessageOrdinal": 3,
+      "Model": "grok-4.7",
+      "Input": 200,
+      "Output": 20,
+      "CacheWrite": 0,
+      "CacheWrite1h": 0,
+      "CacheRead": 400,
+      "Reasoning": 10,
+      "CostUSD": 0.00072,
+      "CostSource": "rate_table",
+      "ModelNamePublic": true,
+      "LongContext": false,
+      "FastMode": false,
+      "OccurredAt": "2027-01-01T10:40:05.9Z",
+      "DedupKey": "0000aaaa-parent-turn-1/grok-4.7",
+      "SourceOffset": 4891,
+      "SourceIndex": 0
+    }
+  ],
+  "Attachments": null,
+  "Fallbacks": null,
+  "Events": [
+    {
+      "MessageOrdinal": 1,
+      "Kind": "subagent_activity",
+      "AttrsJSON": "{\"child_session_id\":\"0000aaaa-child-a\",\"description\":\"Map auth\",\"model\":\"\",\"state\":\"started\",\"subagent_type\":\"explore\"}",
+      "OccurredAt": "2027-01-01T10:40:00.42Z"
+    },
+    {
+      "MessageOrdinal": 1,
+      "Kind": "subagent_activity",
+      "AttrsJSON": "{\"child_session_id\":\"0000aaaa-child-b\",\"description\":\"Map auth\",\"model\":\"\",\"state\":\"started\",\"subagent_type\":\"explore\"}",
+      "OccurredAt": "2027-01-01T10:40:00.53Z"
+    },
+    {
+      "MessageOrdinal": 1,
+      "Kind": "turn_end",
+      "AttrsJSON": "{\"duration_ms\":0,\"model_calls\":0,\"stop_reason\":\"\",\"unbilled_subagents\":[\"0000aaaa-child-a\",\"0000aaaa-child-b\"]}",
+      "OccurredAt": "2027-01-01T10:40:00.9Z"
+    },
+    {
+      "MessageOrdinal": 1,
+      "Kind": "subagent_activity",
+      "AttrsJSON": "{\"child_session_id\":\"0000aaaa-child-a\",\"duration_ms\":90,\"state\":\"completed\",\"tokens_used\":0}",
+      "OccurredAt": "2027-01-01T10:40:00.52Z"
+    },
+    {
+      "MessageOrdinal": 3,
+      "Kind": "turn_end",
+      "AttrsJSON": "{\"duration_ms\":0,\"model_calls\":0,\"stop_reason\":\"\"}",
+      "OccurredAt": "2027-01-01T10:40:05.9Z"
+    }
+  ],
+  "Identity": {
+    "CustomTitle": "",
+    "Slug": "",
+    "PermissionMode": "",
+    "ReasoningEffort": "",
+    "SubagentName": "",
+    "PRNumber": 0,
+    "PRURL": "",
+    "PRRepo": "",
+    "ParentSourceID": "",
+    "ChildSourceIDs": [
+      "0000aaaa-child-a",
+      "0000aaaa-child-b"
+    ]
+  },
+  "Started": "2027-01-01T10:40:00Z",
+  "Ended": "2027-01-01T10:40:05.9Z"
+}

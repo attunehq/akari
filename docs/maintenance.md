@@ -140,9 +140,11 @@ third-party aggregator alone is not enough; if that is all there is, wait.
 Also watch for new transcript fields or model ID shapes from the clients Akari
 parses (Claude Code, Codex, Cursor, OpenCode, Grok CLI, pi). Format changes are
 parser work and follow the epoch rule. Release notes often leave out a storage
-change, and a new major version can ship under a new package name, as OpenCode 2
-did (`@opencode/cli`). For a new major version, run it with a throwaway home
-directory and point Akari's client at what it wrote.
+change, and a new major version can ship where the old one's version check never
+shows it: OpenCode 2 under a new package name (`@opencode/cli`), Grok 2 on a new
+install channel (`https://x.ai/cli/unified/install.sh`). Compare the install command
+in the vendor's docs with the one checked last. For a new major version, run it with
+a throwaway home directory and point Akari's client at what it wrote.
 
 ## Issues and external PRs
 

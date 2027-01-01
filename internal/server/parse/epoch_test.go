@@ -29,6 +29,7 @@ var goldenFixtures = []struct {
 	{name: "grok", agent: "grok"},
 	{name: "opencode", agent: "opencode"},
 	{name: "opencode_v2", agent: "opencode"},
+	{name: "grok_v2", agent: "grok"},
 }
 
 // TestGoldenProjection is the guardrail that makes the parse.Epoch bump impossible
