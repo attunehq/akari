@@ -106,7 +106,9 @@ https://opencode.ai/docs/console/models/ for the `opencode/` (OpenCode Zen) rows
 Zen sells each model at one fixed price, so its rows are exact; mirror its
 token-billed chat models and watch its promotion end dates. Its catalog,
 https://opencode.ai/zen/v1/models, gives prices as JSON, but can miss a model the
-page already sells, so check for new models on the page. The `opencode-go/`
+page already sells, so check for new models on the page. The catalog keeps a
+promotion's price after it ends and lists the change under `cost.multipliers` with
+a date, so apply those whose date has passed before you compare. The `opencode-go/`
 (OpenCode Go) rows mirror the paid chat models in OpenCode's own Go catalog,
 https://opencode.ai/inference/go/v1/models, which its Go docs page links as the
 current model list.
