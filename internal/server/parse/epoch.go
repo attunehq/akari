@@ -686,4 +686,8 @@ package parse
 // Epoch 77 -> 78: charge Gemini 3.7 Flash on OpenRouter its full $1.50/$7.50 from
 // January 1, 2027, when Google's introductory rate ended, and price xAI's new
 // grok-5-beta at its $1/$3 beta rate. No golden fixture uses these models.
-const Epoch = 78
+//
+// Epoch 78 -> 79: read sessions Grok 2 wrote, which the client turns into Grok 1's
+// format. A prompt it marks synthetic, because no person typed it to the model, is
+// context instead of a user turn. The grok_v2 fixture and its golden are new.
+const Epoch = 79

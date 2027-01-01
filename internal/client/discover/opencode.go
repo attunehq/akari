@@ -572,32 +572,7 @@ func materializeOpenCodeSession(db *sql.DB, schema openCodeSchema, sess openCode
 	if err := tx.Commit(); err != nil {
 		return false, err
 	}
-	tmp := path + ".tmp"
-	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
-	if err != nil {
-		return false, err
-	}
-	ok := false
-	defer func() {
-		f.Close()
-		if !ok {
-			os.Remove(tmp)
-		}
-	}()
-	if err := writeOpenCodeJSONL(f, sess, lines); err != nil {
-		return false, err
-	}
-	if err := f.Sync(); err != nil {
-		return false, err
-	}
-	if err := f.Close(); err != nil {
-		return false, err
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		return false, err
-	}
-	ok = true
-	return true, nil
+	return true, writeFileAtomic(path, func(w io.Writer) error { return writeOpenCodeJSONL(w, sess, lines) })
 }
 
 // openCodeSettled reports whether a session last changed at updated has been idle

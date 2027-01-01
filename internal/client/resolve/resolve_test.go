@@ -857,3 +857,29 @@ func TestPeekHeaderGrok(t *testing.T) {
 		t.Errorf("subagent header = %+v", sh)
 	}
 }
+
+// A transcript made from a Grok 2 database sits in akari's cache, whose path says
+// nothing about the session's directory. The file beside it does.
+func TestPeekHeaderGrok2(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "0000aaaa")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "updates.jsonl")
+	for name, content := range map[string]string{
+		"updates.jsonl":         `{"method":"session/update","params":{"sessionId":"0000aaaa","update":{"sessionUpdate":"user_message_chunk"}}}` + "\n",
+		discover.GrokSourceName: `{"cwd":"/home/grace/code/proj","stamp":"x"}`,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h, err := PeekHeader(discover.File{Agent: "grok", Root: root, Path: path})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h.Cwd != "/home/grace/code/proj" || h.SourceID != "0000aaaa" {
+		t.Errorf("header = %+v", h)
+	}
+}

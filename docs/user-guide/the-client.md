@@ -359,7 +359,7 @@ plus any `extra_roots` you configured:
 | Codex | `~/.codex/sessions` and `~/.codex/archived_sessions` | `CODEX_SESSIONS_DIR` |
 | pi | `~/.pi/agent/sessions` | `PI_DIR` (sessions at `$PI_DIR/agent/sessions`) |
 | Cursor | `~/.cursor/projects` (per-session transcripts under `<project>/agent-transcripts`) | none |
-| Grok | `~/.grok/sessions` (one directory per session; `updates.jsonl` is the record) | `GROK_HOME` (sessions at `$GROK_HOME/sessions`) |
+| Grok | `~/.grok/sessions` (Grok 1: one directory per session; `updates.jsonl` is the record) and `~/.grok/agent-host/sessions` (Grok 2: one `session.sqlite` per session; the client materializes JSONL) | `GROK_HOME` (the same two folders under `$GROK_HOME`) |
 | OpenCode | `~/.local/share/opencode` (`opencode.db`; the client materializes JSONL) | `OPENCODE_DATA_DIR` (data dir) or `OPENCODE_DB` (database file). Uses `$XDG_DATA_HOME/opencode` when `XDG_DATA_HOME` is set |
 
 Claude Code also writes workflow journals at

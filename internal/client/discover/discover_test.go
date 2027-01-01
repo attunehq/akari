@@ -116,6 +116,8 @@ func TestMatches(t *testing.T) {
 		{"codex", "2024/other.jsonl", false},
 		{"grok", "sess/updates.jsonl", true},
 		{"grok", "sess/other.jsonl", false},
+		{"cursor", ".cursor/projects/p/agent-transcripts/s/s.jsonl", true},
+		{"cursor", ".grok/agent-host/projects/p/agent-transcripts/s/subagents/c.jsonl", false},
 		{"pi", "sess.jsonl", true},
 	}
 	for _, c := range cases {
@@ -317,6 +319,7 @@ func TestRoots(t *testing.T) {
 		{Agent: "pi", Dir: filepath.Join(home, ".pi", "agent", "sessions"), Optional: true},
 		{Agent: "cursor", Dir: filepath.Join(home, ".cursor", "projects"), Optional: true},
 		{Agent: "grok", Dir: filepath.Join(home, ".grok", "sessions"), Optional: true},
+		{Agent: "grok", Dir: filepath.Join(home, ".grok", "agent-host", "sessions"), Optional: true},
 		{Agent: "opencode", Dir: filepath.Join(home, ".local", "share", "opencode"), Optional: true},
 		{Agent: "pi", Dir: "/extra/pi"},
 		{Agent: "claude", Dir: "/mnt/linked-claude", FollowRootLink: true},

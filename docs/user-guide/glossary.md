@@ -86,9 +86,10 @@ with a size, a media type, and a status.
 
 Some sessions spawn **subagents**: child sessions launched from within a parent
 run. akari links them to the session that spawned them, so a subagent shows up
-under its parent rather than floating loose in the feed. A Grok subagent shows
-its full transcript but no tokens or cost of its own: the Grok CLI bills a
-subagent's spend inside its parent's usage, so akari counts it there once.
+under its parent rather than floating loose in the feed. A Grok 1 subagent shows
+its full transcript but no tokens or cost of its own: Grok 1 bills a subagent's
+spend inside its parent's usage, so akari counts it there once. Grok 2 records the
+two apart, so its subagents show their own.
 
 Tool bodies can be large (a single result might be megabytes of JSON or a
 base64-encoded image), so the transcript does not inline them. It holds a small
