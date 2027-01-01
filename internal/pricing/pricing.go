@@ -782,12 +782,17 @@ var table = map[string][]DatedRate{
 	// https://openrouter.ai/api/v1/models/minimax/minimax-m4/endpoints
 	"openrouter/minimax/minimax-m4": flat(Rate{Input: 0.80, Output: 3.10, CacheRead: 0.05}),
 	"opencode-go/minimax-m2.7":      flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.06}),
-	// OpenRouter serves Gemini 3.7 Flash from Google at $0.75/$3.75 (cached
-	// $0.075, cache write $0.041667). Akari first priced it at half that, the
-	// opt-in "flex" endpoints' rate, which ordinary requests do not get; corrected
-	// 2026-12-06 for all time, like GPT-5.6 Sol above. Source:
+	// OpenRouter serves Gemini 3.7 Flash from Google at Google's own price, plus a
+	// cache write: $0.75/$3.75 (cached $0.075, write $0.041667) while Google's
+	// introductory rate ran, and $1.50/$7.50 (cached $0.15, write $0.083333) from
+	// January 1, 2027. Akari first priced it at half that, the opt-in "flex"
+	// endpoints' rate, which ordinary requests do not get; corrected 2026-12-06 for
+	// all time, like GPT-5.6 Sol above. Verified 2027-01-01:
 	// https://openrouter.ai/api/v1/models/google/gemini-3.7-flash/endpoints
-	"openrouter/google/gemini-3.7-flash": flat(Rate{Input: 0.75, Output: 3.75, CacheWrite: 0.041667, CacheRead: 0.075}),
+	"openrouter/google/gemini-3.7-flash": {
+		{Rate: Rate{Input: 0.75, Output: 3.75, CacheWrite: 0.041667, CacheRead: 0.075}},
+		{From: googleGeminiFlashIntroEnd, Rate: Rate{Input: 1.50, Output: 7.50, CacheWrite: 0.083333, CacheRead: 0.15}},
+	},
 	// OpenRouter's Qwen rows are Alibaba's own default endpoint there. For Qwen3.8
 	// Flash that was $0.113/$0.382 with $0.014 cached input and $0.177 cache
 	// writes; the row previously carried Alibaba's us-east-1 regional rate.
@@ -998,8 +1003,9 @@ var table = map[string][]DatedRate{
 	"opencode/gemini-helium":     flat(Rate{Input: 1.50, Output: 7.50, CacheRead: 0.075}),
 	"opencode/glm-5.3":           flat(Rate{Input: 0.56, Output: 1.76, CacheRead: 0.104}),
 	"opencode/glm-5.3-flash":     flat(Rate{Input: 0.15, Output: 0.50, CacheRead: 0.03}),
-	// GLM 5.3 Fast and Kimi K3.1 Pro Fast are faster servings at their own
-	// prices, both temporary on Zen. Gemini Helium, these two, and Muse Ember
+	// GLM 5.3 Fast and Kimi K3.1 Pro Fast were faster servings at their own
+	// prices. Zen dropped both on 2026-12-30 and Go no longer lists them, so the
+	// rows keep their last rates for past sessions. Gemini Helium, these two, and Muse Ember
 	// 1.1 verified 2026-12-19: https://opencode.ai/docs/console/models/
 	"opencode/glm-5.3-fast":        flat(Rate{Input: 2.80, Output: 8.80, CacheRead: 0.52}),
 	"opencode/gpt-5":               flat(Rate{Input: 1.07, Output: 8.50, CacheRead: 0.107}),
@@ -1118,9 +1124,14 @@ var table = map[string][]DatedRate{
 	// misclassify it. Tiering needs per-request token counts first.
 	// Grok 4.7 has the same standard rate as 4.6 below 200k prompt tokens:
 	// https://docs.x.ai/developers/release-notes
-	"grok-4.6":             flat(Rate{Input: 2, Output: 6, CacheRead: 0.50}),
-	"grok-4.7":             flat(Rate{Input: 2, Output: 6, CacheRead: 0.50}),
-	"grok-4.5":             flat(Rate{Input: 2, Output: 6, CacheRead: 0.30}),
+	"grok-4.6": flat(Rate{Input: 2, Output: 6, CacheRead: 0.50}),
+	"grok-4.7": flat(Rate{Input: 2, Output: 6, CacheRead: 0.50}),
+	"grok-4.5": flat(Rate{Input: 2, Output: 6, CacheRead: 0.30}),
+	// Grok 5 Beta, which xAI opens to selected enterprise teams only, sells at 50%
+	// off its $2/$6 list price (cached $0.20) "during the beta", with no end date:
+	// when the beta ends, add a dated window. Verified 2027-01-01:
+	// https://docs.x.ai/developers/pricing
+	"grok-5-beta":          flat(Rate{Input: 1, Output: 3, CacheRead: 0.10}),
 	"opencode-go/grok-4.6": flat(Rate{Input: 2, Output: 6, Reasoning: 6, CacheRead: 0.50}),
 	// OpenRouter reports one usage record per request, so its Grok row can carry
 	// xAI's long-context tier, which xAI's own endpoint there charges from 200K

@@ -682,4 +682,8 @@ package parse
 // new shapes, which no build before this one uploaded. The opencode_v2 fixture and
 // its golden are new. A turn the user stopped in OpenCode is now a turn_aborted
 // event instead of an api_error; opencode.jsonl has none, so its golden holds.
-const Epoch = 77
+//
+// Epoch 77 -> 78: charge Gemini 3.7 Flash on OpenRouter its full $1.50/$7.50 from
+// January 1, 2027, when Google's introductory rate ended, and price xAI's new
+// grok-5-beta at its $1/$3 beta rate. No golden fixture uses these models.
+const Epoch = 78
