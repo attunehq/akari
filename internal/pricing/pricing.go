@@ -615,6 +615,16 @@ var table = map[string][]DatedRate{
 	"openrouter/openai/gpt-6.2-astra": {{Rate: Rate{Input: 8, Output: 40, CacheWrite: 10, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 16, Output: 60, CacheWrite: 20, CacheRead: 0.80})}},
 	"openrouter/openai/gpt-6.2-sol":   {{Rate: Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.10}, Long: over(openaiLong, Rate{Input: 4, Output: 15, CacheWrite: 5, CacheRead: 0.20})}},
 	"openrouter/openai/gpt-6.3-astra": {{Rate: Rate{Input: 8, Output: 40, CacheWrite: 10, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 16, Output: 60, CacheWrite: 20, CacheRead: 0.80})}},
+	// OpenRouter also lists the GPT-6 models in OpenAI's pro reasoning mode, each
+	// under its own -pro ID. OpenAI's endpoint charges the base model's price for
+	// them in every column. Verified 2027-01-02, same source.
+	"openrouter/openai/gpt-6-astra-pro":   {{Rate: Rate{Input: 10, Output: 50, CacheWrite: 12.50, CacheRead: 1}, Long: over(openaiLong, Rate{Input: 20, Output: 75, CacheWrite: 25, CacheRead: 2})}},
+	"openrouter/openai/gpt-6-sol-pro":     {{Rate: Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.20}, Long: over(openaiLong, Rate{Input: 4, Output: 15, CacheWrite: 5, CacheRead: 0.40})}},
+	"openrouter/openai/gpt-6-luna-pro":    {{Rate: Rate{Input: 0.10, Output: 0.50, CacheWrite: 0.125, CacheRead: 0.01}, Long: over(openaiLong, Rate{Input: 0.20, Output: 0.75, CacheWrite: 0.25, CacheRead: 0.02})}},
+	"openrouter/openai/gpt-6.1-sol-pro":   {{Rate: Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.10}, Long: over(openaiLong, Rate{Input: 4, Output: 15, CacheWrite: 5, CacheRead: 0.20})}},
+	"openrouter/openai/gpt-6.1-terra-pro": {{Rate: Rate{Input: 1, Output: 5, CacheWrite: 1.25, CacheRead: 0.05}, Long: over(openaiLong, Rate{Input: 2, Output: 7.50, CacheWrite: 2.50, CacheRead: 0.10})}},
+	"openrouter/openai/gpt-6.2-astra-pro": {{Rate: Rate{Input: 8, Output: 40, CacheWrite: 10, CacheRead: 0.40}, Long: over(openaiLong, Rate{Input: 16, Output: 60, CacheWrite: 20, CacheRead: 0.80})}},
+	"openrouter/openai/gpt-6.2-sol-pro":   {{Rate: Rate{Input: 2, Output: 10, CacheWrite: 2.50, CacheRead: 0.10}, Long: over(openaiLong, Rate{Input: 4, Output: 15, CacheWrite: 5, CacheRead: 0.20})}},
 
 	// Provider-qualified coding models shared by pi and OpenCode. These rates are
 	// the provider snapshots published through models.dev on 2026-08-28. Exact
@@ -719,10 +729,14 @@ var table = map[string][]DatedRate{
 	// row. Verified 2026-12-14:
 	// https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash-1214/endpoints
 	"openrouter/deepseek/deepseek-v4.1-flash-1214": flat(Rate{Input: 0.15, Output: 0.60, CacheRead: 0.003}),
-	"opencode-go/deepseek-v4-flash":                flat(Rate{Input: 0.22, Output: 0.66, Reasoning: 0.66, CacheRead: 0.007}),
-	"opencode-go/deepseek-v4-pro":                  flat(Rate{Input: 0.66, Output: 1.98, Reasoning: 1.98, CacheRead: 0.022}),
-	"openrouter/deepseek/deepseek-v4-flash":        flat(Rate{Input: 0.0868, Output: 0.1736, CacheRead: 0.01736}),
-	"openrouter/deepseek/deepseek-v4-pro":          flat(Rate{Input: 0.772038, Output: 1.544076, CacheRead: 0.064337}),
+	// DeepSeek also serves its V4 Pro 0813 snapshot there, again at its direct
+	// off-peak rate. Verified 2027-01-02:
+	// https://openrouter.ai/api/v1/models/deepseek/deepseek-v4-pro-0813/endpoints
+	"openrouter/deepseek/deepseek-v4-pro-0813": flat(Rate{Input: 0.66, Output: 1.98, CacheRead: 0.022}),
+	"opencode-go/deepseek-v4-flash":            flat(Rate{Input: 0.22, Output: 0.66, Reasoning: 0.66, CacheRead: 0.007}),
+	"opencode-go/deepseek-v4-pro":              flat(Rate{Input: 0.66, Output: 1.98, Reasoning: 1.98, CacheRead: 0.022}),
+	"openrouter/deepseek/deepseek-v4-flash":    flat(Rate{Input: 0.0868, Output: 0.1736, CacheRead: 0.01736}),
+	"openrouter/deepseek/deepseek-v4-pro":      flat(Rate{Input: 0.772038, Output: 1.544076, CacheRead: 0.064337}),
 
 	// Other current coding models from the pi and OpenCode catalogs.
 	//
@@ -751,8 +765,12 @@ var table = map[string][]DatedRate{
 	"kimi-coding/kimi-for-coding-highspeed": flat(Rate{Input: 1.90, Output: 8, CacheRead: 0.38}),
 	"openrouter/moonshotai/kimi-k3":         flat(Rate{Input: 3, Output: 15, CacheRead: 0.30}),
 	"openrouter/moonshotai/kimi-k3.2-flash": flat(Rate{Input: 0.30, Output: 1.20, CacheRead: 0.006}),
-	"opencode-go/kimi-k3":                   flat(Rate{Input: 3, Output: 15, Reasoning: 15, CacheWrite: 3, CacheRead: 0.30}),
-	"minimax/minimax-m2.7":                  flat(Rate{Input: 0.30, Output: 1.20, CacheWrite: 0.375, CacheRead: 0.06}),
+	// Moonshot's standard endpoint, not its highspeed one. It lists no cache-write
+	// rate. Verified 2027-01-02:
+	// https://openrouter.ai/api/v1/models/moonshotai/kimi-k3.1-pro/endpoints
+	"openrouter/moonshotai/kimi-k3.1-pro": flat(Rate{Input: 2, Output: 10, CacheRead: 0.20}),
+	"opencode-go/kimi-k3":                 flat(Rate{Input: 3, Output: 15, Reasoning: 15, CacheWrite: 3, CacheRead: 0.30}),
+	"minimax/minimax-m2.7":                flat(Rate{Input: 0.30, Output: 1.20, CacheWrite: 0.375, CacheRead: 0.06}),
 	// The direct minimax/ rows follow MiniMax's own page, which lists no
 	// cache-write rate for M3 and later. M3 is a legacy model sold at a permanent
 	// 50% off its standard tier, doubling past 512K input tokens. M2.7 is no
@@ -781,7 +799,12 @@ var table = map[string][]DatedRate{
 	// input, the same as OpenCode Go's catalog. Verified 2026-12-12:
 	// https://openrouter.ai/api/v1/models/minimax/minimax-m4/endpoints
 	"openrouter/minimax/minimax-m4": flat(Rate{Input: 0.80, Output: 3.10, CacheRead: 0.05}),
-	"opencode-go/minimax-m2.7":      flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.06}),
+	// MiniMax serves M3.1 Flash there at its list price, and at half that from
+	// 15:00 to 01:00 UTC. The table has no time of day, so it keeps the list price.
+	// Verified 2027-01-02:
+	// https://openrouter.ai/api/v1/models/minimax/minimax-m3.1-flash/endpoints
+	"openrouter/minimax/minimax-m3.1-flash": flat(Rate{Input: 0.15, Output: 0.60, CacheRead: 0.015}),
+	"opencode-go/minimax-m2.7":              flat(Rate{Input: 0.30, Output: 1.20, Reasoning: 1.20, CacheRead: 0.06}),
 	// OpenRouter serves Gemini 3.7 Flash from Google at Google's own price, plus a
 	// cache write: $0.75/$3.75 (cached $0.075, write $0.041667) while Google's
 	// introductory rate ran, and $1.50/$7.50 (cached $0.15, write $0.083333) from
@@ -815,8 +838,15 @@ var table = map[string][]DatedRate{
 	// Verified 2026-12-06: https://openrouter.ai/api/v1/models
 	"openrouter/qwen/qwen3.8-max":      flat(Rate{Input: 2, Output: 6, CacheWrite: 2.50, CacheRead: 0.25}),
 	"openrouter/qwen/qwen3.8-max-0902": flat(Rate{Input: 2, Output: 6, CacheWrite: 2.50, CacheRead: 0.25}),
-	"opencode-go/qwen3.8-flash":        flat(Rate{Input: 0.15, Output: 0.47, Reasoning: 0.47, CacheWrite: 0.20, CacheRead: 0.016}),
-	"opencode-go/qwen3.8-max":          flat(Rate{Input: 2, Output: 6, Reasoning: 6, CacheWrite: 2.50, CacheRead: 0.25}),
+	// Alibaba's default endpoints for its newer Qwen models. Qwen4 Max's price
+	// includes the 5% discount OpenRouter lists on it. Verified 2027-01-02:
+	// https://openrouter.ai/api/v1/models/qwen/<id>/endpoints
+	"openrouter/qwen/qwen4-max":          flat(Rate{Input: 1.425, Output: 4.275, CacheWrite: 1.78125, CacheRead: 0.07125}),
+	"openrouter/qwen/qwen4-35b-a3b":      flat(Rate{Input: 0.06, Output: 0.36, CacheWrite: 0.075, CacheRead: 0.003}),
+	"openrouter/qwen/qwen3.8-max-prime":  flat(Rate{Input: 4, Output: 12, CacheRead: 0.50}),
+	"openrouter/qwen/qwen3.8-omni-flash": flat(Rate{Input: 0.15, Output: 0.47, CacheRead: 0.016}),
+	"opencode-go/qwen3.8-flash":          flat(Rate{Input: 0.15, Output: 0.47, Reasoning: 0.47, CacheWrite: 0.20, CacheRead: 0.016}),
+	"opencode-go/qwen3.8-max":            flat(Rate{Input: 2, Output: 6, Reasoning: 6, CacheWrite: 2.50, CacheRead: 0.25}),
 
 	// OpenCode Go (provider "opencode-go"), OpenCode's subscription gateway. Go
 	// publishes one per-token price per model, the same on every Go plan, which is
@@ -1140,6 +1170,11 @@ var table = map[string][]DatedRate{
 	// https://openrouter.ai/api/v1/models/x-ai/grok-4.6/endpoints and
 	// https://docs.x.ai/developers/pricing
 	"openrouter/x-ai/grok-4.6": {
+		{Rate: Rate{Input: 2, Output: 6, CacheRead: 0.50}, Long: &LongContext{MinPrompt: 200_000, Rate: Rate{Input: 4, Output: 12, CacheRead: 1}}},
+	},
+	// Grok 4.7 has the same price and tier there. Verified 2027-01-02:
+	// https://openrouter.ai/api/v1/models/x-ai/grok-4.7/endpoints
+	"openrouter/x-ai/grok-4.7": {
 		{Rate: Rate{Input: 2, Output: 6, CacheRead: 0.50}, Long: &LongContext{MinPrompt: 200_000, Rate: Rate{Input: 4, Output: 12, CacheRead: 1}}},
 	},
 	// Grok 4.3 and the Grok 4.20 models, an older and cheaper line that xAI

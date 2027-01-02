@@ -690,4 +690,8 @@ package parse
 // Epoch 78 -> 79: read sessions Grok 2 wrote, which the client turns into Grok 1's
 // format. A prompt it marks synthetic, because no person typed it to the model, is
 // context instead of a user turn. The grok_v2 fixture and its golden are new.
-const Epoch = 79
+//
+// Epoch 79 -> 80: price 15 models on OpenRouter that showed as "not priced", among
+// them Grok 4.7, Kimi K3.1 Pro, Qwen4 Max, MiniMax M3.1 Flash, and the GPT-6 pro
+// modes. No golden fixture uses these models.
+const Epoch = 80
