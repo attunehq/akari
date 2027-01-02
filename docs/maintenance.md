@@ -124,6 +124,12 @@ time. When the maker does not serve the model on OpenRouter, use the listed pric
 on the day the row is added and leave it unless the hosts change wholesale (as
 when MiniMax M2.7 moved to Groq alone).
 
+Checking the rows that exist does not show what is missing, so also list the
+models in https://openrouter.ai/api/v1/models that have no row. Add each new chat
+model whose maker already has OpenRouter rows and serves it there itself, `-pro`
+names included. Claude models and Google's Gemini 4 models on OpenRouter stay
+unpriced on purpose.
+
 Add newly released models that Akari's supported clients can emit, add
 date-effective windows for reprices and promotions, and cite the source URL in
 a comment. Follow the existing table conventions (exact-match IDs, UTC-midnight
