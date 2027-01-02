@@ -576,6 +576,14 @@ func TestGPT56DatedWindows(t *testing.T) {
 		{"openrouter glm-5.2 at z.ai's endpoint", "openrouter/z-ai/glm-5.2", anytime, 1.40, 4.40, 0, 0.26},
 		{"openrouter kimi k3.2 flash at moonshot's endpoint", "openrouter/moonshotai/kimi-k3.2-flash", anytime, 0.30, 1.20, 0, 0.006},
 		{"openrouter qwen3.8 max snapshot name", "openrouter/qwen/qwen3.8-max-0902", anytime, 2, 6, 2.50, 0.25},
+		{"openrouter qwen4 max", "openrouter/qwen/qwen4-max", anytime, 1.425, 4.275, 1.78125, 0.07125},
+		{"openrouter qwen4 35b", "openrouter/qwen/qwen4-35b-a3b", anytime, 0.06, 0.36, 0.075, 0.003},
+		{"openrouter qwen3.8 max prime", "openrouter/qwen/qwen3.8-max-prime", anytime, 4, 12, 0, 0.50},
+		{"openrouter qwen3.8 omni flash", "openrouter/qwen/qwen3.8-omni-flash", anytime, 0.15, 0.47, 0, 0.016},
+		{"openrouter grok 4.7", "openrouter/x-ai/grok-4.7", anytime, 2, 6, 0, 0.50},
+		{"openrouter kimi k3.1 pro", "openrouter/moonshotai/kimi-k3.1-pro", anytime, 2, 10, 0, 0.20},
+		{"openrouter minimax m3.1 flash", "openrouter/minimax/minimax-m3.1-flash", anytime, 0.15, 0.60, 0, 0.015},
+		{"openrouter deepseek v4 pro 0813", "openrouter/deepseek/deepseek-v4-pro-0813", anytime, 0.66, 1.98, 0, 0.022},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -983,6 +991,8 @@ func TestIsLongContext(t *testing.T) {
 		{"gpt openrouter launch window has no tier", "openrouter/openai/gpt-5.6-sol", time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), 300_000, 0, 0, false},
 		{"openrouter grok at the line pays the tier", "openrouter/x-ai/grok-4.6", gpt, 200_000, 0, 0, true},
 		{"openrouter grok one under", "openrouter/x-ai/grok-4.6", gpt, 199_999, 0, 0, false},
+		{"openrouter grok 4.7 at the line pays the tier", "openrouter/x-ai/grok-4.7", gpt, 200_000, 0, 0, true},
+		{"openrouter grok 4.7 one under", "openrouter/x-ai/grok-4.7", gpt, 199_999, 0, 0, false},
 		{"zen grok at the line", "opencode/grok-4.6", gpt, 200_000, 0, 0, false},
 		{"gemini 3.1 pro at the line", "google/gemini-3.1-pro-preview", gpt, 200_000, 0, 0, false},
 		{"gemini 3.1 pro one over", "google/gemini-3.1-pro-preview", gpt, 200_001, 0, 0, true},
@@ -1437,6 +1447,24 @@ func TestGPT63AstraAndOpenRouterGPT6(t *testing.T) {
 		long, ok := RateAtTier(model, anytime, Tier{LongContext: true})
 		if !ok || long.Input != 16 || long.Output != 60 || long.CacheWrite != 20 || long.CacheRead != 0.80 {
 			t.Errorf("%s long rate = %+v (ok=%v), want 16/60 write 20 read 0.80", model, long, ok)
+		}
+	}
+}
+
+// TestOpenRouterGPT6ProMatchesBase pins OpenRouter's -pro IDs to their base
+// model's price at both context tiers. OpenAI publishes no -pro ID for GPT-6, so
+// the direct routes must not know one.
+func TestOpenRouterGPT6ProMatchesBase(t *testing.T) {
+	for _, base := range []string{"gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6.2-astra", "gpt-6.2-sol"} {
+		for _, tier := range []Tier{{}, {LongContext: true}} {
+			want, _ := RateAtTier("openrouter/openai/"+base, anytime, tier)
+			got, ok := RateAtTier("openrouter/openai/"+base+"-pro", anytime, tier)
+			if !ok || got != want {
+				t.Errorf("%s-pro rate at %+v = %+v (ok=%v), want %+v", base, tier, got, ok, want)
+			}
+		}
+		if _, ok := RateAt(base+"-pro", anytime); ok {
+			t.Errorf("%s-pro should be unknown outside OpenRouter", base)
 		}
 	}
 }
